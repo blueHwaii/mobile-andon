@@ -42,28 +42,52 @@
         <h2 class="text-lg font-extrabold mt-0.5">운영할 공장을 선택하세요</h2>
         <p class="text-xs text-slate-300 mt-1">공장별로 라인·공정 순서, 호출 현황, 이력 및 Teams 설정이 독립 운영됩니다.</p>
       </div>
-      <div class="p-5 grid grid-cols-2 gap-3">
-        <button type="button" onclick="enterSelectedPlant('화성공장')" class="p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
+      <div id="gatewayPlantGrid" class="p-5 grid grid-cols-2 gap-3">
+        <button type="button" data-gateway-plant="화성공장" onclick="selectGatewayPlant('화성공장')" class="gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
           <div class="text-base font-extrabold text-slate-900 group-hover:text-blue-700">🏭 화성공장</div>
           <div class="text-[11px] text-slate-500 mt-0.5">FEM · PEM · AAF · 캐리어</div>
         </button>
-        <button type="button" onclick="enterSelectedPlant('울산공장')" class="p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
+        <button type="button" data-gateway-plant="울산공장" onclick="selectGatewayPlant('울산공장')" class="gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
           <div class="text-base font-extrabold text-slate-900 group-hover:text-blue-700">🏭 울산공장</div>
           <div class="text-[11px] text-slate-500 mt-0.5">울산 라인 독립 운영</div>
         </button>
-        <button type="button" onclick="enterSelectedPlant('서산공장')" class="p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
+        <button type="button" data-gateway-plant="서산공장" onclick="selectGatewayPlant('서산공장')" class="gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
           <div class="text-base font-extrabold text-slate-900 group-hover:text-blue-700">🏭 서산공장</div>
           <div class="text-[11px] text-slate-500 mt-0.5">서산 라인 독립 운영</div>
         </button>
-        <button type="button" onclick="enterSelectedPlant('전주공장')" class="p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
+        <button type="button" data-gateway-plant="전주공장" onclick="selectGatewayPlant('전주공장')" class="gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
           <div class="text-base font-extrabold text-slate-900 group-hover:text-blue-700">🏭 전주공장</div>
           <div class="text-[11px] text-slate-500 mt-0.5">전주 라인 독립 운영</div>
         </button>
       </div>
-      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-        <span>상단 헤더에서도 언제든 공장 전환 가능</span>
-        <button type="button" onclick="openPlantGateway()" class="hidden"></button>
-        <button type="button" onclick="closePlantGateway()" class="font-bold text-slate-600 hover:text-slate-900">현재 공장 유지</button>
+      <!-- 공장 입장 패스워드 입력 및 변경 영역 -->
+      <div class="px-5 pb-4 pt-1 border-t border-slate-100 space-y-2.5 bg-slate-50/60">
+        <div>
+          <label for="gatewayPasswordInput" class="block text-xs font-bold text-slate-700 mb-1">공장 입장 패스워드 (초기: 0000)</label>
+          <input id="gatewayPasswordInput" type="password" inputmode="numeric" autocomplete="off" placeholder="패스워드를 입력하세요 (초기 0000)" onkeydown="if(event.key==='Enter') confirmGatewayPlantSelection()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p id="gatewayPasswordError" class="hidden text-[11px] font-bold text-red-600 mt-1">패스워드가 일치하지 않습니다. 다시 입력해 주세요.</p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <button type="button" onclick="toggleGatewayPwChange()" class="text-[11px] font-bold text-blue-600 hover:underline">🔑 패스워드 변경</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closePlantGateway()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">취소</button>
+            <button type="button" onclick="confirmGatewayPlantSelection()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-xs transition">입장하기</button>
+          </div>
+        </div>
+
+        <div id="gatewayPwChangePanel" class="hidden mt-2 p-3 rounded-xl bg-white border border-slate-200 space-y-2 text-xs">
+          <div class="font-extrabold text-slate-800">공장 선택 패스워드 변경</div>
+          <input id="currentPwInput" type="password" placeholder="현재 패스워드" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="newPwInput" type="password" placeholder="새 패스워드 (4자리 이상)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+            <input id="confirmNewPwInput" type="password" placeholder="새 패스워드 확인" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <button type="button" onclick="resetPlantPasswordToDefault()" class="text-[11px] text-slate-400 hover:text-red-500 font-semibold">초기화(0000)</button>
+            <button type="button" onclick="saveNewPlantPassword()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">패스워드 저장</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -709,7 +733,7 @@ service cloud.firestore {
     // [여기만 수정하세요] 본인의 Firebase 설정값을 아래에 붙여넣으세요.
     // 비워두면 오류 없이 '로컬 데모 모드(브라우저 저장)'로 자동 실행됩니다.
     // =========================================================================
-    const firebaseConfig = {
+   const firebaseConfig = {
       apiKey: "AIzaSyD-xxxxxxxxxxxxxxxxxxxx",
       authDomain: "m-andon.firebaseapp.com",
       projectId: "m-andon",
@@ -947,7 +971,8 @@ service cloud.firestore {
         console.error('DB 초기화 오류, 로컬 모드로 폴백:', e);
         isFirebaseMode = false;
         updateDbBadge(false);
-        loadPlantData();
+        loadPlantPasswordLocal();
+      loadPlantData();
         renderAll();
       }
     }
@@ -1032,6 +1057,7 @@ service cloud.firestore {
           db = firebase.firestore();
           isFirebaseMode = true;
           updateDbBadge(true);
+          subscribePlantPasswordFirebase();
           subscribePlantFirebase();
           return;
         } catch (err) {
@@ -2697,9 +2723,66 @@ service cloud.firestore {
       });
     }
 
+    const PLANT_PASS_LOCAL_KEY = 'mobile_andon_plant_pass_v1';
+    const DEFAULT_PLANT_PASS = '0000';
+    let plantAccessPassword = DEFAULT_PLANT_PASS;
+    let pendingGatewayPlant = '화성공장';
+    let unsubscribePassFn = null;
+
+    function loadPlantPasswordLocal() {
+      try {
+        const saved = localStorage.getItem(PLANT_PASS_LOCAL_KEY);
+        plantAccessPassword = (saved && String(saved).trim().length > 0) ? String(saved).trim() : DEFAULT_PLANT_PASS;
+      } catch {
+        plantAccessPassword = DEFAULT_PLANT_PASS;
+      }
+    }
+
+    function subscribePlantPasswordFirebase() {
+      if (!isFirebaseMode || !db || unsubscribePassFn) return;
+      unsubscribePassFn = db.collection('andon_config').doc('plant_access').onSnapshot((doc) => {
+        if (doc.exists && doc.data().password) {
+          plantAccessPassword = String(doc.data().password);
+          localStorage.setItem(PLANT_PASS_LOCAL_KEY, plantAccessPassword);
+        } else {
+          db.collection('andon_config').doc('plant_access').set({ password: plantAccessPassword }).catch(console.error);
+        }
+      }, (err) => {
+        console.error('공장 패스워드 구독 오류:', err);
+      });
+    }
+
+    function highlightGatewayPlantButtons() {
+      document.querySelectorAll('.gateway-plant-btn').forEach((btn) => {
+        const p = btn.getAttribute('data-gateway-plant');
+        const active = p === pendingGatewayPlant;
+        btn.className = active
+          ? 'gateway-plant-btn p-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-left transition shadow-xs'
+          : 'gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group';
+      });
+    }
+
+    function selectGatewayPlant(plantName) {
+      if (!PLANTS.includes(plantName)) return;
+      pendingGatewayPlant = plantName;
+      highlightGatewayPlantButtons();
+      document.getElementById('gatewayPasswordInput').focus();
+    }
+
     function openPlantGateway() {
+      loadPlantPasswordLocal();
+      if (isFirebaseMode) subscribePlantPasswordFirebase();
+      pendingGatewayPlant = currentPlant;
+      highlightGatewayPlantButtons();
+      const pwInput = document.getElementById('gatewayPasswordInput');
+      const errEl = document.getElementById('gatewayPasswordError');
+      if (pwInput) pwInput.value = '';
+      if (errEl) errEl.classList.add('hidden');
+      document.getElementById('gatewayPwChangePanel')?.classList.add('hidden');
+
       const modal = document.getElementById('plantGatewayModal');
       if (modal) modal.classList.remove('hidden');
+      setTimeout(() => pwInput?.focus(), 80);
     }
 
     function closePlantGateway() {
@@ -2707,16 +2790,85 @@ service cloud.firestore {
       if (modal) modal.classList.add('hidden');
     }
 
-    function enterSelectedPlant(plantName) {
-      if (!PLANTS.includes(plantName)) return;
-      document.getElementById('plantSelect').value = plantName;
+    function confirmGatewayPlantSelection() {
+      const pwInput = document.getElementById('gatewayPasswordInput');
+      const errEl = document.getElementById('gatewayPasswordError');
+      const entered = (pwInput?.value || '').trim();
+
+      if (entered !== plantAccessPassword) {
+        if (errEl) errEl.classList.remove('hidden');
+        pwInput?.focus();
+        showToast('패스워드가 올바르지 않습니다. (초기 패스워드: 0000)');
+        return;
+      }
+
+      if (errEl) errEl.classList.add('hidden');
+      const targetPlant = PLANTS.includes(pendingGatewayPlant) ? pendingGatewayPlant : currentPlant;
+      document.getElementById('plantSelect').value = targetPlant;
       closePlantGateway();
-      if (plantName !== currentPlant) {
+
+      if (targetPlant !== currentPlant) {
         onPlantChange();
       } else {
         localStorage.setItem(SELECTED_PLANT_KEY, currentPlant);
         showToast(`🏭 '${currentPlant}'으로 입장했습니다.`);
       }
+    }
+
+    function toggleGatewayPwChange() {
+      const panel = document.getElementById('gatewayPwChangePanel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        document.getElementById('currentPwInput').value = '';
+        document.getElementById('newPwInput').value = '';
+        document.getElementById('confirmNewPwInput').value = '';
+        document.getElementById('currentPwInput').focus();
+      }
+    }
+
+    function persistPlantPassword(newPw) {
+      plantAccessPassword = newPw;
+      localStorage.setItem(PLANT_PASS_LOCAL_KEY, newPw);
+      if (isFirebaseMode && db) {
+        db.collection('andon_config').doc('plant_access').set({ password: newPw, updatedAt: Date.now() }).catch(console.error);
+      }
+    }
+
+    function saveNewPlantPassword() {
+      const curPw = (document.getElementById('currentPwInput')?.value || '').trim();
+      const nextPw = (document.getElementById('newPwInput')?.value || '').trim();
+      const checkPw = (document.getElementById('confirmNewPwInput')?.value || '').trim();
+
+      if (curPw !== plantAccessPassword) {
+        showToast('현재 패스워드가 일치하지 않습니다.');
+        return;
+      }
+      if (nextPw.length < 4) {
+        showToast('새 패스워드는 4자리 이상으로 입력해 주세요.');
+        return;
+      }
+      if (nextPw !== checkPw) {
+        showToast('새 패스워드와 확인 입력이 일치하지 않습니다.');
+        return;
+      }
+
+      persistPlantPassword(nextPw);
+      document.getElementById('gatewayPwChangePanel').classList.add('hidden');
+      document.getElementById('gatewayPasswordInput').value = nextPw;
+      showToast('✅ 공장 선택 패스워드가 변경되었습니다.');
+    }
+
+    function resetPlantPasswordToDefault() {
+      const curPw = (document.getElementById('currentPwInput')?.value || '').trim();
+      if (curPw !== plantAccessPassword) {
+        showToast('초기화하려면 현재 패스워드를 먼저 입력하세요.');
+        return;
+      }
+      persistPlantPassword(DEFAULT_PLANT_PASS);
+      document.getElementById('gatewayPwChangePanel').classList.add('hidden');
+      document.getElementById('gatewayPasswordInput').value = DEFAULT_PLANT_PASS;
+      showToast('패스워드가 초기값(0000)으로 초기화되었습니다.');
     }
 
     function renderLineManager() {
