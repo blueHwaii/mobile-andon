@@ -503,6 +503,76 @@
     </div>
   </div>
 
+  <!-- 이력 사진 및 상세 내용 수정 모달 -->
+  <div id="editHistoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white text-slate-900 w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-800"><span id="editHistoryPlantBadge" class="text-blue-600">화성공장</span> 이력 사진/내용 수정</h3>
+        <button type="button" onclick="closeEditHistoryModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
+        <div id="editHistorySummaryBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-700"></div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">호출자</label>
+            <input id="editCallerInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">담당자</label>
+            <input id="editResponderInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">상세 증상 / 메모</label>
+          <input id="editMemoInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">조치 내용</label>
+          <textarea id="editActionNoteInput" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+        </div>
+
+        <!-- 발생 시 사진 교체/삭제 -->
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-red-700">📷 발생 시 사진</span>
+            <div class="flex items-center gap-1.5">
+              <input id="editCallPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleEditPhotoSelect(event, 'call')" />
+              <button type="button" onclick="document.getElementById('editCallPhotoInput').click()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">사진 교체/선택</button>
+              <button type="button" onclick="removeEditPhoto('call')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-red-50 text-red-600 text-[11px] font-bold">삭제</button>
+            </div>
+          </div>
+          <div id="editCallPhotoPreviewWrap" class="hidden rounded-lg overflow-hidden border border-slate-200 bg-slate-950 p-1">
+            <img id="editCallPhotoPreviewImg" src="" alt="발생 사진" class="w-full max-h-40 object-contain mx-auto" />
+          </div>
+          <div id="editCallPhotoEmptyText" class="text-[11px] text-slate-400">등록된 발생 사진이 없습니다.</div>
+        </div>
+
+        <!-- 조치 후 사진 교체/삭제 -->
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-emerald-700">✅ 조치 후 사진</span>
+            <div class="flex items-center gap-1.5">
+              <input id="editActionPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleEditPhotoSelect(event, 'action')" />
+              <button type="button" onclick="document.getElementById('editActionPhotoInput').click()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">사진 교체/선택</button>
+              <button type="button" onclick="removeEditPhoto('action')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-red-50 text-red-600 text-[11px] font-bold">삭제</button>
+            </div>
+          </div>
+          <div id="editActionPhotoPreviewWrap" class="hidden rounded-lg overflow-hidden border border-slate-200 bg-slate-950 p-1">
+            <img id="editActionPhotoPreviewImg" src="" alt="조치 사진" class="w-full max-h-40 object-contain mx-auto" />
+          </div>
+          <div id="editActionPhotoEmptyText" class="text-[11px] text-slate-400">등록된 조치 사진이 없습니다.</div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex gap-2">
+        <button type="button" onclick="closeEditHistoryModal()" class="flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">취소</button>
+        <button type="button" onclick="saveEditedHistory()" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm">수정 내용 저장</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 이력 수동 추가 모달 -->
   <div id="manualAddModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
     <div class="bg-white text-slate-900 w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
@@ -2338,6 +2408,128 @@ service cloud.firestore {
       }
     }
 
+    // 이력 사진 및 내용 수정 모달 로직
+    let editingHistoryId = null;
+    let editingCallPhotoData = '';
+    let editingActionPhotoData = '';
+
+    function refreshEditPhotoPreviews() {
+      const callWrap = document.getElementById('editCallPhotoPreviewWrap');
+      const callImg = document.getElementById('editCallPhotoPreviewImg');
+      const callEmpty = document.getElementById('editCallPhotoEmptyText');
+      if (editingCallPhotoData) {
+        callImg.src = editingCallPhotoData;
+        callWrap.classList.remove('hidden');
+        callEmpty.classList.add('hidden');
+      } else {
+        callImg.src = '';
+        callWrap.classList.add('hidden');
+        callEmpty.classList.remove('hidden');
+      }
+
+      const actWrap = document.getElementById('editActionPhotoPreviewWrap');
+      const actImg = document.getElementById('editActionPhotoPreviewImg');
+      const actEmpty = document.getElementById('editActionPhotoEmptyText');
+      if (editingActionPhotoData) {
+        actImg.src = editingActionPhotoData;
+        actWrap.classList.remove('hidden');
+        actEmpty.classList.add('hidden');
+      } else {
+        actImg.src = '';
+        actWrap.classList.add('hidden');
+        actEmpty.classList.remove('hidden');
+      }
+    }
+
+    function openEditHistoryModal(id) {
+      const target = calls.find(c => c.id === id);
+      if (!target) return;
+      editingHistoryId = id;
+      editingCallPhotoData = target.callPhoto || '';
+      editingActionPhotoData = target.actionPhoto || '';
+
+      document.getElementById('editHistoryPlantBadge').textContent = currentPlant;
+      document.getElementById('editHistorySummaryBox').textContent =
+        `${target.line} · ${target.process} (${target.typeLabel}) | ${formatDateTime(target.createdAt)}`;
+      document.getElementById('editCallerInput').value = target.caller || '';
+      document.getElementById('editResponderInput').value = target.responder || '';
+      document.getElementById('editMemoInput').value = target.memo || '';
+      document.getElementById('editActionNoteInput').value = target.actionNote || '';
+      document.getElementById('editCallPhotoInput').value = '';
+      document.getElementById('editActionPhotoInput').value = '';
+
+      refreshEditPhotoPreviews();
+      document.getElementById('editHistoryModal').classList.remove('hidden');
+    }
+
+    function closeEditHistoryModal() {
+      editingHistoryId = null;
+      editingCallPhotoData = '';
+      editingActionPhotoData = '';
+      document.getElementById('editHistoryModal').classList.add('hidden');
+    }
+
+    async function handleEditPhotoSelect(event, kind) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        showToast('사진을 최적화하는 중...');
+        const dataUrl = await compressImageFile(file, 800, 0.72);
+        if (kind === 'call') {
+          editingCallPhotoData = dataUrl;
+        } else {
+          editingActionPhotoData = dataUrl;
+        }
+        refreshEditPhotoPreviews();
+        showToast('새 사진이 적용되었습니다. [수정 내용 저장]을 눌러 반영하세요.');
+      } catch (err) {
+        console.error(err);
+        showToast('이미지 처리 중 오류가 발생했습니다.');
+      }
+    }
+
+    function removeEditPhoto(kind) {
+      if (kind === 'call') {
+        editingCallPhotoData = '';
+        document.getElementById('editCallPhotoInput').value = '';
+      } else {
+        editingActionPhotoData = '';
+        document.getElementById('editActionPhotoInput').value = '';
+      }
+      refreshEditPhotoPreviews();
+    }
+
+    function saveEditedHistory() {
+      if (!editingHistoryId) return;
+      const updateData = {
+        caller: (document.getElementById('editCallerInput')?.value || '').trim() || '현장 작업자',
+        responder: (document.getElementById('editResponderInput')?.value || '').trim(),
+        memo: (document.getElementById('editMemoInput')?.value || '').trim(),
+        actionNote: (document.getElementById('editActionNoteInput')?.value || '').trim(),
+        callPhoto: editingCallPhotoData || '',
+        actionPhoto: editingActionPhotoData || ''
+      };
+
+      if (isFirebaseMode) {
+        firestoreCallsDoc().doc(editingHistoryId).update(updateData).then(() => {
+          closeEditHistoryModal();
+          showToast('✅ 이력 사진 및 내용이 수정되었습니다.');
+        }).catch((err) => {
+          console.error(err);
+          showToast('수정 실패 (사진 용량 또는 Firebase 규칙 확인)');
+        });
+      } else {
+        const idx = calls.findIndex(c => c.id === editingHistoryId);
+        if (idx !== -1) {
+          calls[idx] = { ...calls[idx], ...updateData };
+          saveLocalCalls();
+          renderAll();
+        }
+        closeEditHistoryModal();
+        showToast('✅ 이력 사진 및 내용이 수정되었습니다.');
+      }
+    }
+
     function renderStatsAndHistory() {
       const startVal = document.getElementById('historyStartDate')?.value || '';
       const endVal = document.getElementById('historyEndDate')?.value || '';
@@ -2450,9 +2642,10 @@ service cloud.firestore {
               <div class="space-y-1">
                 <div class="flex items-center justify-between gap-2">
                   <div class="font-bold">${escapeHtml(c.line)} · ${escapeHtml(c.process)}</div>
-                  <div class="flex items-center gap-1.5">
+                  <div class="flex items-center gap-1">
                     ${statusLabel}
-                    <button onclick="deleteCall('${c.id}')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-red-500 hover:bg-red-50">삭제</button>
+                    <button type="button" onclick="openEditHistoryModal('${c.id}')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-blue-600 hover:bg-blue-50">사진/수정</button>
+                    <button type="button" onclick="deleteCall('${c.id}')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-red-500 hover:bg-red-50">삭제</button>
                   </div>
                 </div>
                 <div class="pc-subtext text-slate-600 font-semibold">${escapeHtml(c.typeLabel)} ${(c.symptoms || []).map(s => '#' + escapeHtml(s)).join(' ')}</div>
