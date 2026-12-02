@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>스마트 모바일 안돈 (Mobile Andon)</title>
+  <title>스마트 모바일 안돈 (Mobile & PC Andon)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; }
@@ -16,8 +16,8 @@
       overscroll-behavior-y: none;
     }
     @keyframes pulseBorder {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); border-color: #ef4444; }
-      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); border-color: #fca5a5; }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); border-color: #ef4444; }
+      50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); border-color: #fca5a5; }
     }
     .waiting-pulse {
       animation: pulseBorder 1.8s infinite;
@@ -25,30 +25,65 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    /* PC 모니터용 다크 테마 전환 스타일 */
+    body.tv-dark { background-color: #0b1120; color: #f8fafc; }
+    body.tv-dark .pc-card { background-color: #1e293b; border-color: #334155; color: #f8fafc; }
+    body.tv-dark .pc-subtext { color: #94a3b8; }
+    body.tv-dark .pc-memo { background-color: #0f172a; border-color: #334155; color: #e2e8f0; }
   </style>
 </head>
-<body class="text-slate-900 min-h-screen flex flex-col">
+<body class="text-slate-900 min-h-screen flex flex-col transition-colors duration-200">
 
-  <!-- 상단 헤더 -->
-  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md">
-    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-red-500 flex items-center justify-center shrink-0 shadow-inner">
+  <!-- 상단 헤더 (PC 와이드 대응) -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-lg border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- 좌측 로고 & 상태 -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shrink-0 shadow-md shadow-red-600/30">
           <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
           </svg>
         </div>
         <div class="min-w-0">
-          <h1 class="text-base font-bold leading-tight truncate">스마트 모바일 안돈</h1>
-          <button id="dbStatusBadge" onclick="openFirebaseGuide()" class="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition">
-            <span id="dbStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-            <span id="dbStatusText">로컬 데모 모드</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base lg:text-lg font-extrabold tracking-tight truncate">스마트 모바일 안돈</h1>
+            <button id="dbStatusBadge" onclick="openFirebaseGuide()" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition shrink-0">
+              <span id="dbStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span id="dbStatusText">로컬 데모 모드</span>
+            </button>
+          </div>
+          <p id="headerLiveClock" class="hidden sm:block text-[11px] text-slate-400 font-mono mt-0.5"></p>
         </div>
       </div>
 
+      <!-- PC 전용 상단 탭 네비게이션 (md 이상 화면에서 표시) -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
+        <button onclick="switchTab('call')" id="top-nav-call" class="px-4 py-2 rounded-lg text-xs font-bold transition bg-red-600 text-white shadow-sm">
+          🚨 안돈 호출
+        </button>
+        <button onclick="switchTab('board')" id="top-nav-board" class="relative px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">
+          <span>📺 실시간 현황판</span>
+          <span id="topNavBadgeCount" class="hidden px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px] font-black">0</span>
+        </button>
+        <button onclick="switchTab('stats')" id="top-nav-stats" class="px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+          📊 이력 / 통계
+        </button>
+      </nav>
+
+      <!-- 우측 컨트롤 버튼들 -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="soundToggleBtn" onclick="toggleSound()" title="알림음 켜기/끄기" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+        <!-- PC/현황판 다크모드 토글 -->
+        <button id="darkThemeBtn" onclick="toggleDarkTheme()" title="현황판 다크/라이트 테마 전환" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
+          <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+          <svg id="sunIcon" class="w-5 h-5 hidden text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+        </button>
+
+        <!-- 소리/음성 토글 -->
+        <button id="soundToggleBtn" onclick="toggleSound()" title="알림음 및 음성안내 켜기/끄기" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
           <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
           </svg>
@@ -56,7 +91,9 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
           </svg>
         </button>
-        <button onclick="openSettingsModal('lines')" title="라인/공정/태그 관리" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+
+        <!-- 기준정보 관리 -->
+        <button onclick="openSettingsModal('lines')" title="라인/공정/태그 관리" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -66,48 +103,64 @@
     </div>
   </header>
 
-  <!-- 메인 콘텐츠 -->
-  <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-24">
+  <!-- 메인 콘텐츠 (PC 와이드 레이아웃 지원) -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-6 pt-5 pb-24 md:pb-10">
 
-    <!-- 탭 1: 안돈 호출 (작업자용) -->
-    <section id="tab-call" class="space-y-4">
-      <!-- 라인 및 공정 선택 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+    <!-- 탭 1: 안돈 호출 (작업자용 - PC에서도 깔끔한 중앙 카드) -->
+    <section id="tab-call" class="max-w-xl mx-auto space-y-4">
+      <!-- 1. 발생 위치 -->
+      <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-slate-700">1. 발생 위치 선택</h2>
+          <h2 class="text-sm font-bold">1. 발생 위치 선택</h2>
           <button onclick="openSettingsModal('lines')" class="text-xs font-semibold text-blue-600 hover:underline">+ 라인/공정 편집</button>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">라인</label>
-            <select id="callLineSelect" onchange="onCallLineChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            <label class="block text-xs font-semibold pc-subtext text-slate-500 mb-1">라인</label>
+            <select id="callLineSelect" onchange="onCallLineChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-500 mb-1">세부 공정</label>
-            <select id="callProcessSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            <label class="block text-xs font-semibold pc-subtext text-slate-500 mb-1">세부 공정</label>
+            <select id="callProcessSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
           </div>
         </div>
       </div>
 
-      <!-- 호출 유형 선택 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-        <h2 class="text-sm font-bold text-slate-700">2. 호출 유형 선택</h2>
+      <!-- 2. 호출 유형 -->
+      <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+        <h2 class="text-sm font-bold">2. 호출 유형 선택</h2>
         <div id="callTypeGrid" class="grid grid-cols-2 gap-2.5"></div>
       </div>
 
-      <!-- 증상 태그 및 상세 메모 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+      <!-- 3. 증상 태그, 상세 내용, 현장 사진 첨부 -->
+      <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-slate-700">3. 증상 선택 및 상세 내용</h2>
+          <h2 class="text-sm font-bold">3. 증상 선택 · 내용 · 사진 첨부</h2>
           <button onclick="openSettingsModal('tags')" class="text-xs font-semibold text-blue-600 hover:underline">+ 태그 편집</button>
         </div>
         <div id="symptomTags" class="flex flex-wrap gap-1.5"></div>
-        <textarea id="callMemo" rows="2" placeholder="추가 전달 사항을 입력하세요 (선택)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
-        <input id="callerName" type="text" placeholder="호출자 이름 (선택, 예: 홍길동)" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <textarea id="callMemo" rows="2" placeholder="추가 전달 사항을 입력하세요 (선택)" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+        <input id="callerName" type="text" placeholder="호출자 이름 (선택, 예: 홍길동)" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+        <!-- 호출 시 사진 첨부 영역 -->
+        <div class="pt-1">
+          <input id="callPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelect(event, 'call')" />
+          <div id="callPhotoDropzone" onclick="document.getElementById('callPhotoInput').click()" class="cursor-pointer rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/80 hover:bg-blue-50/40 px-4 py-3 flex items-center justify-center gap-2 text-slate-600 transition">
+            <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
+            </svg>
+            <span class="text-xs font-bold">현장 사진 촬영 / 이미지 첨부 (선택)</span>
+          </div>
+          <div id="callPhotoPreviewBox" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+            <img id="callPhotoPreviewImg" src="" alt="첨부 미리보기" class="w-full max-h-48 object-contain mx-auto" />
+            <button type="button" onclick="clearPhoto('call')" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/70 hover:bg-red-600 text-white text-xs font-bold transition">✕ 삭제</button>
+          </div>
+        </div>
       </div>
 
       <!-- 호출 발신 버튼 -->
-      <button onclick="submitAndonCall()" class="w-full py-4 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-extrabold text-lg shadow-lg shadow-red-600/30 transition flex items-center justify-center gap-2">
+      <button onclick="submitAndonCall()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 active:scale-[0.98] text-white font-extrabold text-lg shadow-lg shadow-red-600/30 transition flex items-center justify-center gap-2">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
         </svg>
@@ -115,124 +168,164 @@
       </button>
     </section>
 
-    <!-- 탭 2: 실시간 현황판 -->
-    <section id="tab-board" class="hidden space-y-4">
-      <!-- 필터 영역 -->
-      <div class="space-y-2">
-        <div id="boardLineFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-        <div id="boardTypeFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+    <!-- 탭 2: 실시간 현황판 (PC 와이드 대시보드 + 모바일 반응형) -->
+    <section id="tab-board" class="hidden space-y-5">
+      <!-- 상단 KPI 요약 바 (PC에서는 4열 그리드) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-md shadow-red-500/20 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-red-100">대기중 (긴급)</div>
+            <div class="text-[11px] text-red-100/80 mt-0.5">즉시 접수 필요</div>
+          </div>
+          <div id="boardWaitingCount" class="text-3xl lg:text-4xl font-black">0</div>
+        </div>
+
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/20 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-blue-100">조치중</div>
+            <div class="text-[11px] text-blue-100/80 mt-0.5">담당자 대응 진행</div>
+          </div>
+          <div id="boardProgressCount" class="text-3xl lg:text-4xl font-black">0</div>
+        </div>
+
+        <div class="pc-card rounded-2xl p-4 bg-white border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-emerald-600">오늘 조치완료</div>
+            <div class="text-[11px] pc-subtext text-slate-400 mt-0.5">정상 복구 건수</div>
+          </div>
+          <div id="boardCompletedTodayCount" class="text-3xl lg:text-4xl font-black text-emerald-600">0</div>
+        </div>
+
+        <div class="pc-card rounded-2xl p-4 bg-white border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-600 pc-subtext">오늘 평균 조치</div>
+            <div class="text-[11px] pc-subtext text-slate-400 mt-0.5">발생~완료 소요</div>
+          </div>
+          <div id="boardAvgTimeToday" class="text-2xl lg:text-3xl font-black text-slate-800 pc-card border-0 p-0">-</div>
+        </div>
       </div>
 
-      <!-- 진행중(대기/조치중) 카운트 요약 -->
-      <div class="grid grid-cols-2 gap-2.5">
-        <div class="bg-red-50 border border-red-200 rounded-xl p-3 flex items-center justify-between">
-          <span class="text-xs font-bold text-red-700">대기중</span>
-          <span id="boardWaitingCount" class="text-xl font-black text-red-600">0</span>
-        </div>
-        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-center justify-between">
-          <span class="text-xs font-bold text-blue-700">조치중</span>
-          <span id="boardProgressCount" class="text-xl font-black text-blue-600">0</span>
-        </div>
+      <!-- 필터 바 (PC에서 한 줄 정렬) -->
+      <div class="pc-card bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div id="boardLineFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+        <div id="boardTypeFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <!-- 활성 호출 목록 -->
-      <div id="activeCallsList" class="space-y-3"></div>
+      <!-- PC 2단 메인 영역 (좌측: 활성 호출 카드 그리드 / 우측: 최근 조치완료 사이드 패널) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- 활성 호출 목록 (대기중 / 조치중) -->
+        <div class="lg:col-span-8 space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-extrabold flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+              <span>실시간 발생 현황</span>
+            </h2>
+            <span class="text-[11px] pc-subtext text-slate-400">사진 클릭 시 원본 확대</span>
+          </div>
+          <div id="activeCallsList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </div>
 
-      <!-- 최근 조치완료 (접이식) -->
-      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-        <button onclick="toggleRecentCompleted()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition">
-          <span class="text-sm font-bold text-slate-700">최근 조치완료 내역 (<span id="recentCompletedCount">0</span>)</span>
-          <svg id="recentChevron" class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-          </svg>
-        </button>
-        <div id="recentCompletedList" class="hidden border-t border-slate-100 divide-y divide-slate-100"></div>
+        <!-- 최근 조치완료 내역 (PC에서는 우측 고정 패널, 모바일에서는 접이식) -->
+        <div class="lg:col-span-4 pc-card bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <button onclick="toggleRecentCompleted()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50/10 transition border-b border-slate-100/20">
+            <span class="text-sm font-extrabold flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>최근 조치완료 (<span id="recentCompletedCount">0</span>)</span>
+            </span>
+            <svg id="recentChevron" class="w-4 h-4 text-slate-400 transition-transform lg:rotate-180" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+          <div id="recentCompletedList" class="hidden lg:block divide-y divide-slate-100 max-h-[640px] overflow-y-auto"></div>
+        </div>
       </div>
     </section>
 
-    <!-- 탭 3: 이력 및 통계 -->
-    <section id="tab-stats" class="hidden space-y-4">
+    <!-- 탭 3: 이력 및 통계 (PC 와이드 레이아웃) -->
+    <section id="tab-stats" class="hidden max-w-5xl mx-auto space-y-4">
       <!-- 조회 기간 설정 카드 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+      <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-700">조회 기간 설정</h3>
-          <span id="periodSummaryLabel" class="text-[11px] font-bold text-blue-600">전체 기간</span>
+          <h3 class="text-sm font-bold">조회 기간 설정</h3>
+          <span id="periodSummaryLabel" class="text-xs font-bold text-blue-600">전체 기간</span>
         </div>
-        <div id="periodPresetBtns" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <button type="button" data-preset="all" onclick="setDatePreset('all')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">전체</button>
-          <button type="button" data-preset="today" onclick="setDatePreset('today')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">오늘</button>
-          <button type="button" data-preset="7d" onclick="setDatePreset('7d')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">최근 7일</button>
-          <button type="button" data-preset="30d" onclick="setDatePreset('30d')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">최근 30일</button>
-          <button type="button" data-preset="month" onclick="setDatePreset('month')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">이번 달</button>
-        </div>
-        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <input id="historyStartDate" type="date" onchange="onCustomDateChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <span class="text-xs font-bold text-slate-400">~</span>
-          <input id="historyEndDate" type="date" onchange="onCustomDateChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div id="periodPresetBtns" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button type="button" data-preset="all" onclick="setDatePreset('all')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">전체</button>
+            <button type="button" data-preset="today" onclick="setDatePreset('today')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">오늘</button>
+            <button type="button" data-preset="7d" onclick="setDatePreset('7d')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">최근 7일</button>
+            <button type="button" data-preset="30d" onclick="setDatePreset('30d')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">최근 30일</button>
+            <button type="button" data-preset="month" onclick="setDatePreset('month')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">이번 달</button>
+          </div>
+          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:w-72">
+            <input id="historyStartDate" type="date" onchange="onCustomDateChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-700 px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span class="text-xs font-bold text-slate-400">~</span>
+            <input id="historyEndDate" type="date" onchange="onCustomDateChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-700 px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
         </div>
       </div>
 
       <!-- 선택 기간 KPI -->
-      <div class="grid grid-cols-3 gap-2">
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 text-center">
-          <div id="kpiTotalLabel" class="text-[11px] font-semibold text-slate-500">기간 총 발생</div>
-          <div id="kpiTotalPeriod" class="text-2xl font-black text-slate-800 mt-1">0</div>
+      <div class="grid grid-cols-3 gap-3">
+        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
+          <div id="kpiTotalLabel" class="text-xs font-semibold pc-subtext text-slate-500">기간 총 발생</div>
+          <div id="kpiTotalPeriod" class="text-2xl sm:text-3xl font-black mt-1">0</div>
         </div>
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 text-center">
-          <div class="text-[11px] font-semibold text-slate-500">미조치</div>
-          <div id="kpiOpenPeriod" class="text-2xl font-black text-red-600 mt-1">0</div>
+        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
+          <div class="text-xs font-semibold pc-subtext text-slate-500">미조치</div>
+          <div id="kpiOpenPeriod" class="text-2xl sm:text-3xl font-black text-red-600 mt-1">0</div>
         </div>
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 text-center">
-          <div class="text-[11px] font-semibold text-slate-500">평균 조치</div>
-          <div id="kpiAvgTime" class="text-xl font-black text-blue-600 mt-1">-</div>
+        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
+          <div class="text-xs font-semibold pc-subtext text-slate-500">평균 조치</div>
+          <div id="kpiAvgTime" class="text-2xl sm:text-3xl font-black text-blue-600 mt-1">-</div>
         </div>
       </div>
 
-      <!-- 유형별 / 라인별 통계 (선택 기간 기준) -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4">
-        <div>
-          <h3 class="text-xs font-bold text-slate-600 mb-2">유형별 발생 비중 <span class="text-slate-400 font-normal">(선택 기간)</span></h3>
-          <div id="statsByType" class="space-y-2"></div>
+      <!-- 유형별 / 라인별 통계 (PC 2단 배치) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-3">유형별 발생 비중 <span class="text-slate-400 font-normal">(선택 기간)</span></h3>
+          <div id="statsByType" class="space-y-2.5"></div>
         </div>
-        <div class="border-t border-slate-100 pt-3">
-          <h3 class="text-xs font-bold text-slate-600 mb-2">라인별 발생 건수 <span class="text-slate-400 font-normal">(선택 기간)</span></h3>
-          <div id="statsByLine" class="space-y-2"></div>
+        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-3">라인별 발생 건수 <span class="text-slate-400 font-normal">(선택 기간)</span></h3>
+          <div id="statsByLine" class="space-y-2.5"></div>
         </div>
       </div>
 
       <!-- 검색 / 필터 / DB 추가·삭제 / CSV 다운로드 -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+      <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 class="text-sm font-bold text-slate-700">이력 목록 (<span id="historyFilteredCount">0</span>건)</h3>
+          <h3 class="text-sm font-bold">이력 목록 (<span id="historyFilteredCount">0</span>건)</h3>
           <div class="flex items-center gap-1.5">
-            <button onclick="openManualAddModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+            <button onclick="openManualAddModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
               + 이력 추가
             </button>
-            <button onclick="downloadCSV()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-              CSV
+            <button onclick="downloadCSV()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              CSV 다운로드
             </button>
-            <button onclick="deleteAllCalls()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold transition">
+            <button onclick="deleteAllCalls()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold transition">
               전체 삭제
             </button>
           </div>
         </div>
         <div class="flex gap-2">
-          <input id="historySearch" oninput="renderStatsAndHistory()" type="text" placeholder="라인, 공정, 증상, 담당자 검색..." class="flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <select id="historyStatusFilter" onchange="renderStatsAndHistory()" class="rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input id="historySearch" oninput="renderStatsAndHistory()" type="text" placeholder="라인, 공정, 증상, 담당자 검색..." class="flex-1 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="historyStatusFilter" onchange="renderStatsAndHistory()" class="rounded-xl border border-slate-300 bg-slate-50 text-slate-700 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="ALL">전체 상태</option>
             <option value="waiting">대기중</option>
             <option value="in_progress">조치중</option>
             <option value="completed">조치완료</option>
           </select>
         </div>
-        <div id="historyList" class="space-y-2.5 pt-1"></div>
+        <div id="historyList" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1"></div>
       </div>
     </section>
 
   </main>
 
-  <!-- 하단 3단 탭 네비게이션 -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] safe-bottom">
+  <!-- 모바일 전용 하단 3단 탭 네비게이션 (md 이상에서는 숨김) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] safe-bottom">
     <div class="max-w-lg mx-auto grid grid-cols-3">
       <button onclick="switchTab('call')" id="nav-call" class="py-2.5 flex flex-col items-center gap-0.5 text-red-600 font-bold">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -260,34 +353,65 @@
     </div>
   </nav>
 
-  <!-- 조치 접수 / 완료 모달 -->
-  <div id="actionModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
+  <!-- 조치 접수 / 완료 모달 (조치 완료 사진 첨부 포함) -->
+  <div id="actionModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white text-slate-900 w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="actionModalTitle" class="text-base font-extrabold text-slate-800">호출 접수</h3>
         <button onclick="closeActionModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
-      <div id="actionModalInfo" class="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-600"></div>
-      <div class="space-y-3">
+      <div class="p-5 overflow-y-auto space-y-3.5 flex-1">
+        <div id="actionModalInfo" class="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-600"></div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">담당자 이름 *</label>
           <input id="actionResponder" type="text" placeholder="예: 김담당" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
-        <div id="actionNoteWrapper" class="hidden">
-          <label class="block text-xs font-bold text-slate-600 mb-1">조치 내용</label>
-          <textarea id="actionNote" rows="3" placeholder="예: 센서 리셋 후 정상 가동 확인" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+        <div id="actionNoteWrapper" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">조치 내용</label>
+            <textarea id="actionNote" rows="2" placeholder="예: 센서 리셋 및 체결부 점검 후 정상 가동" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+          </div>
+          <!-- 조치 완료 사진 첨부 -->
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">조치 완료 사진 첨부 (선택)</label>
+            <input id="actionPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelect(event, 'action')" />
+            <div onclick="document.getElementById('actionPhotoInput').click()" class="cursor-pointer rounded-xl border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/40 px-3 py-2.5 flex items-center justify-center gap-2 text-slate-600 transition">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+              </svg>
+              <span class="text-xs font-bold">조치 후 사진 촬영 / 첨부</span>
+            </div>
+            <div id="actionPhotoPreviewBox" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+              <img id="actionPhotoPreviewImg" src="" alt="조치 사진 미리보기" class="w-full max-h-40 object-contain mx-auto" />
+              <button type="button" onclick="clearPhoto('action')" class="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-black/70 hover:bg-red-600 text-white text-[11px] font-bold">✕ 삭제</button>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="flex gap-2 pt-1">
-        <button onclick="closeActionModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">취소</button>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex gap-2">
+        <button onclick="closeActionModal()" class="flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-bold text-sm">취소</button>
         <button id="actionConfirmBtn" onclick="confirmActionModal()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">확인</button>
       </div>
     </div>
   </div>
 
+  <!-- 사진 원본 라이트박스 뷰어 모달 -->
+  <div id="photoViewerModal" onclick="closePhotoViewer()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex flex-col items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="max-w-3xl w-full bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl">
+      <div class="px-4 py-3 flex items-center justify-between border-b border-slate-800 text-white">
+        <span id="photoViewerCaption" class="text-xs font-bold">현장 첨부 사진</span>
+        <button onclick="closePhotoViewer()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">닫기 ✕</button>
+      </div>
+      <div class="p-2 bg-black flex items-center justify-center">
+        <img id="photoViewerImg" src="" alt="원본 사진" class="max-h-[78vh] w-auto object-contain rounded-lg" />
+      </div>
+    </div>
+  </div>
+
   <!-- 이력 수동 추가 모달 -->
-  <div id="manualAddModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+  <div id="manualAddModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white text-slate-900 w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 class="text-base font-extrabold text-slate-800">이력 수동 추가 (DB 등록)</h3>
         <button onclick="closeManualAddModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
@@ -359,8 +483,8 @@
   </div>
 
   <!-- 설정 관리 모달 (라인/공정 & 증상 태그 탭) -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white text-slate-900 w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 class="text-base font-extrabold text-slate-800">기준정보 관리 (DB 연동)</h3>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
@@ -370,7 +494,6 @@
         <button id="settingsTabTags" onclick="switchSettingsTab('tags')" class="py-2.5 text-slate-500 border-b-2 border-transparent">증상 태그 관리</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
-        <!-- 서브탭 1: 라인/공정 -->
         <div id="settingsPanelLines" class="space-y-4">
           <div class="flex gap-2">
             <input id="newLineName" type="text" placeholder="새 라인 이름 (예: 사출 1라인)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -378,20 +501,20 @@
           </div>
           <div id="lineManagerList" class="space-y-3"></div>
         </div>
-        <!-- 서브탭 2: 증상 태그 -->
         <div id="settingsPanelTags" class="hidden space-y-3">
           <div id="tagManagerList" class="space-y-3"></div>
         </div>
       </div>
-      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500">
-        * 변경 사항은 Firebase DB에 저장되어 모든 기기에 즉시 반영됩니다.
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+        <span>* 모든 기기에 실시간 반영됩니다.</span>
+        <button onclick="testVoiceAlert()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold hover:bg-slate-700">🔊 음성 테스트</button>
       </div>
     </div>
   </div>
 
   <!-- Firebase 연동 가이드 모달 -->
-  <div id="firebaseGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+  <div id="firebaseGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white text-slate-900 w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 class="text-base font-extrabold text-slate-800">Firebase 실시간 연동 가이드</h3>
         <button onclick="closeFirebaseGuide()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
@@ -426,9 +549,9 @@ service cloud.firestore {
   </div>
 
   <!-- 토스트 알림 -->
-  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg"></div>
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg border border-slate-700"></div>
 
-  <!-- Firebase SDK (Compat CDN - 단일 HTML 파일 즉시 실행용) -->
+  <!-- Firebase SDK (Compat CDN) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
@@ -437,13 +560,13 @@ service cloud.firestore {
     // [여기만 수정하세요] 본인의 Firebase 설정값을 아래에 붙여넣으세요.
     // 비워두면 오류 없이 '로컬 데모 모드(브라우저 저장)'로 자동 실행됩니다.
     // =========================================================================
-const firebaseConfig = {
-      apiKey: "AIzaSyD-xxxxxxxxxxxxxxxxxxxx",
-      authDomain: "m-andon.firebaseapp.com",
-      projectId: "m-andon",
-      storageBucket: "m-andon.firebasestorage.app",
-      messagingSenderId: "123456789012",
-      appId: "1:123456789012:web:abcdef123456"
+    const firebaseConfig = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
     };
     // =========================================================================
 
@@ -506,13 +629,18 @@ const firebaseConfig = {
     let selectedTags = new Set();
     let boardLineFilter = 'ALL';
     let boardTypeFilter = 'ALL';
-    let activeDatePreset = 'all'; // 'all' | 'today' | '7d' | '30d' | 'month' | 'custom'
+    let activeDatePreset = 'all';
     let soundEnabled = true;
+    let isDarkTheme = false;
     let currentTab = 'call';
     let actionTargetId = null;
     let actionTargetMode = null;
     let knownWaitingIds = new Set();
     let initialLoadDone = false;
+
+    // 압축된 Base64 이미지 데이터 저장 변수
+    let pendingCallPhoto = '';
+    let pendingActionPhoto = '';
 
     const LOCAL_CALLS_KEY = 'mobile_andon_calls_v2';
     const LOCAL_LINES_KEY = 'mobile_andon_lines_v2';
@@ -524,10 +652,38 @@ const firebaseConfig = {
       renderCallTypes();
       renderSymptomTags();
       updatePresetButtonsUI();
+      updateHeaderClock();
 
-      // URL 파라미터(?line=FEM 라인) 자동 선택 지원
+      // PC 넓은 화면(1024px 이상)으로 접속 시 바로 실시간 현황판 탭을 기본으로 열기
       const params = new URLSearchParams(window.location.search);
       const urlLine = params.get('line');
+      const urlTab = params.get('tab');
+
+      if (urlTab && ['call', 'board', 'stats'].includes(urlTab)) {
+        switchTab(urlTab);
+      } else if (!urlLine && window.innerWidth >= 1024) {
+        switchTab('board');
+      }
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      const unlockAudioOnce = () => {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            const ctx = new AudioCtx();
+            if (ctx.state === 'suspended') ctx.resume();
+          }
+        } catch (e) {}
+        document.removeEventListener('touchstart', unlockAudioOnce);
+        document.removeEventListener('click', unlockAudioOnce);
+      };
+      document.addEventListener('touchstart', unlockAudioOnce, { once: true });
+      document.addEventListener('click', unlockAudioOnce, { once: true });
+
       if (urlLine) {
         setTimeout(() => {
           const sel = document.getElementById('callLineSelect');
@@ -538,7 +694,27 @@ const firebaseConfig = {
         }, 400);
       }
 
-      setInterval(updateTimers, 1000);
+      setInterval(() => {
+        updateTimers();
+        updateHeaderClock();
+      }, 1000);
+    }
+
+    function updateHeaderClock() {
+      const el = document.getElementById('headerLiveClock');
+      if (!el) return;
+      const now = new Date();
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      const pad = n => String(n).padStart(2, '0');
+      el.textContent = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} (${days[now.getDay()]}) ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function toggleDarkTheme() {
+      isDarkTheme = !isDarkTheme;
+      document.body.classList.toggle('tv-dark', isDarkTheme);
+      document.getElementById('moonIcon').classList.toggle('hidden', isDarkTheme);
+      document.getElementById('sunIcon').classList.toggle('hidden', !isDarkTheme);
+      showToast(isDarkTheme ? '현황판 다크 테마가 적용되었습니다.' : '라이트 테마가 적용되었습니다.');
     }
 
     function initFirebaseOrLocal() {
@@ -568,14 +744,88 @@ const firebaseConfig = {
       const dot = document.getElementById('dbStatusDot');
       const text = document.getElementById('dbStatusText');
       if (connected) {
-        badge.className = 'mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 transition';
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 transition shrink-0';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
         text.textContent = '실시간 DB 연동';
       } else {
-        badge.className = 'mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition';
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition shrink-0';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
         text.textContent = '로컬 데모 모드';
       }
+    }
+
+    // 이미지 자동 리사이징 및 압축 (Firestore 1MB 문서 제한 내 안정 저장용)
+    function compressImageFile(file, maxWidth = 800, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoSelect(event, target) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        showToast('사진을 최적화하는 중...');
+        const dataUrl = await compressImageFile(file, 800, 0.72);
+        if (target === 'call') {
+          pendingCallPhoto = dataUrl;
+          document.getElementById('callPhotoPreviewImg').src = dataUrl;
+          document.getElementById('callPhotoPreviewBox').classList.remove('hidden');
+        } else {
+          pendingActionPhoto = dataUrl;
+          document.getElementById('actionPhotoPreviewImg').src = dataUrl;
+          document.getElementById('actionPhotoPreviewBox').classList.remove('hidden');
+        }
+        showToast('사진이 첨부되었습니다.');
+      } catch (err) {
+        console.error(err);
+        showToast('이미지 처리 중 오류가 발생했습니다.');
+      }
+    }
+
+    function clearPhoto(target) {
+      if (target === 'call') {
+        pendingCallPhoto = '';
+        document.getElementById('callPhotoInput').value = '';
+        document.getElementById('callPhotoPreviewBox').classList.add('hidden');
+      } else {
+        pendingActionPhoto = '';
+        document.getElementById('actionPhotoInput').value = '';
+        document.getElementById('actionPhotoPreviewBox').classList.add('hidden');
+      }
+    }
+
+    function openPhotoViewer(src, caption = '현장 첨부 사진') {
+      if (!src) return;
+      document.getElementById('photoViewerImg').src = src;
+      document.getElementById('photoViewerCaption').textContent = caption;
+      document.getElementById('photoViewerModal').classList.remove('hidden');
+    }
+
+    function closePhotoViewer() {
+      document.getElementById('photoViewerModal').classList.add('hidden');
+      document.getElementById('photoViewerImg').src = '';
     }
 
     // Firebase 실시간 구독
@@ -609,7 +859,7 @@ const firebaseConfig = {
         console.error('태그 설정 구독 오류:', err);
       });
 
-      db.collection('andon_calls').orderBy('createdAt', 'desc').limit(1000).onSnapshot((snapshot) => {
+      db.collection('andon_calls').orderBy('createdAt', 'desc').limit(500).onSnapshot((snapshot) => {
         const nextCalls = [];
         snapshot.forEach((doc) => {
           const d = doc.data();
@@ -630,21 +880,58 @@ const firebaseConfig = {
       });
     }
 
+    // 신규 대기 호출 감지 -> 비프음 + 한글 음성 안내(TTS)
     function checkNewWaitingAlerts(nextCalls) {
       const nextWaitingIds = new Set(nextCalls.filter(c => c.status === 'waiting').map(c => c.id));
       if (initialLoadDone) {
-        let hasNew = false;
-        nextWaitingIds.forEach(id => {
-          if (!knownWaitingIds.has(id)) hasNew = true;
-        });
-        if (hasNew) {
+        const newlyAddedCalls = nextCalls.filter(c => c.status === 'waiting' && !knownWaitingIds.has(c.id));
+        if (newlyAddedCalls.length > 0) {
           playBeep('alert');
           if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-          showToast('🚨 신규 안돈 호출이 접수되었습니다!');
+
+          const speechMessages = newlyAddedCalls.map((c) => {
+            const cleanType = String(c.typeLabel || '').replace(/\//g, ' ');
+            return `${c.line}, ${cleanType} 호출이 발생했습니다.`;
+          });
+
+          setTimeout(() => {
+            speakKorean(speechMessages.join(' '));
+          }, 480);
+
+          const first = newlyAddedCalls[0];
+          showToast(`🚨 [${first.line}] ${first.typeLabel} 호출 접수!`);
         }
       }
       knownWaitingIds = nextWaitingIds;
       initialLoadDone = true;
+    }
+
+    function speakKorean(text) {
+      if (!soundEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ko-KR';
+        utter.rate = 1.02;
+        utter.pitch = 1.0;
+        utter.volume = 1.0;
+
+        const voices = window.speechSynthesis.getVoices();
+        const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('ko'));
+        if (koVoice) utter.voice = koVoice;
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        console.error('TTS 오류:', e);
+      }
+    }
+
+    function testVoiceAlert() {
+      playBeep('alert');
+      setTimeout(() => {
+        speakKorean('FEM 라인, 설비 고장 호출이 발생했습니다.');
+      }, 480);
+      showToast('비프음 및 한글 음성 안내 테스트 중...');
     }
 
     // 로컬 모드 데이터 로드/저장
@@ -672,7 +959,11 @@ const firebaseConfig = {
     }
 
     function saveLocalCalls() {
-      localStorage.setItem(LOCAL_CALLS_KEY, JSON.stringify(calls));
+      try {
+        localStorage.setItem(LOCAL_CALLS_KEY, JSON.stringify(calls));
+      } catch (e) {
+        showToast('브라우저 저장 용량이 가득 찼습니다. 오래된 이력을 삭제해 주세요.');
+      }
     }
 
     function saveLinesConfig() {
@@ -703,7 +994,6 @@ const firebaseConfig = {
       }
     }
 
-    // Web Audio API 알림음
     function playBeep(mode = 'confirm') {
       if (!soundEnabled) return;
       try {
@@ -741,28 +1031,40 @@ const firebaseConfig = {
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
+      if (!soundEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
       document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
       document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
-      showToast(soundEnabled ? '알림음이 켜졌습니다.' : '알림음이 꺼졌습니다.');
+      showToast(soundEnabled ? '알림음 및 음성 안내가 켜졌습니다.' : '알림음 및 음성 안내가 꺼졌습니다.');
     }
 
-    // 탭 전환
+    // 탭 전환 (모바일 하단 탭 + PC 상단 탭 동시 동기화)
     function switchTab(tab) {
       currentTab = tab;
       ['call', 'board', 'stats'].forEach((t) => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+
+        // 모바일 하단 탭
         const navBtn = document.getElementById(`nav-${t}`);
-        if (t === tab) {
-          navBtn.className = 'relative py-2.5 flex flex-col items-center gap-0.5 text-red-600 font-bold';
-        } else {
-          navBtn.className = 'relative py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-semibold';
+        if (navBtn) {
+          navBtn.className = (t === tab)
+            ? 'relative py-2.5 flex flex-col items-center gap-0.5 text-red-600 font-bold'
+            : 'relative py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-semibold';
+        }
+
+        // PC 상단 탭
+        const topBtn = document.getElementById(`top-nav-${t}`);
+        if (topBtn) {
+          topBtn.className = (t === tab)
+            ? 'relative px-4 py-2 rounded-lg text-xs font-bold transition bg-red-600 text-white shadow-sm flex items-center gap-1.5'
+            : 'relative px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5';
         }
       });
       if (tab === 'board') renderBoard();
       if (tab === 'stats') renderStatsAndHistory();
     }
 
-    // 전체 렌더링
     function renderAll() {
       renderLineSelectors();
       renderCallTypes();
@@ -777,13 +1079,17 @@ const firebaseConfig = {
 
     function updateNavBadge() {
       const openCount = calls.filter(c => c.status === 'waiting' || c.status === 'in_progress').length;
-      const badge = document.getElementById('navBadgeCount');
-      if (openCount > 0) {
-        badge.textContent = openCount > 99 ? '99+' : openCount;
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
+      const text = openCount > 99 ? '99+' : openCount;
+      ['navBadgeCount', 'topNavBadgeCount'].forEach((elId) => {
+        const badge = document.getElementById(elId);
+        if (!badge) return;
+        if (openCount > 0) {
+          badge.textContent = text;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      });
     }
 
     // 탭 1: 라인/공정 셀렉터
@@ -849,7 +1155,7 @@ const firebaseConfig = {
       renderSymptomTags();
     }
 
-    // 안돈 호출 발신
+    // 안돈 호출 발신 (호출 사진 포함)
     function submitAndonCall() {
       const line = document.getElementById('callLineSelect').value;
       const process = document.getElementById('callProcessSelect').value;
@@ -871,6 +1177,8 @@ const firebaseConfig = {
         symptoms,
         memo,
         caller,
+        callPhoto: pendingCallPhoto || '',
+        actionPhoto: '',
         status: 'waiting',
         responder: '',
         actionNote: '',
@@ -889,7 +1197,7 @@ const firebaseConfig = {
           switchTab('board');
         }).catch((err) => {
           console.error(err);
-          showToast('전송 실패: Firebase 연결/규칙을 확인하세요.');
+          showToast('전송 실패: 사진 용량 또는 Firebase 규칙을 확인하세요.');
         });
       } else {
         newCall.id = 'local_' + Date.now();
@@ -897,6 +1205,8 @@ const firebaseConfig = {
         saveLocalCalls();
         resetCallForm();
         renderAll();
+        const cleanType = String(typeObj.label).replace(/\//g, ' ');
+        setTimeout(() => speakKorean(`${line}, ${cleanType} 호출이 발생했습니다.`), 300);
         showToast(`✅ [${line} / ${process}] 호출 발신 (로컬 모드)`);
         switchTab('board');
       }
@@ -905,6 +1215,7 @@ const firebaseConfig = {
     function resetCallForm() {
       selectedTags.clear();
       document.getElementById('callMemo').value = '';
+      clearPhoto('call');
       renderSymptomTags();
     }
 
@@ -915,7 +1226,7 @@ const firebaseConfig = {
       lineBox.innerHTML = lineNames.map((name) => {
         const active = boardLineFilter === name;
         return `
-          <button onclick="setBoardLineFilter('${escapeHtml(name)}')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">
+          <button onclick="setBoardLineFilter('${escapeHtml(name)}')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
             ${name === 'ALL' ? '전체 라인' : escapeHtml(name)}
           </button>
         `;
@@ -926,7 +1237,7 @@ const firebaseConfig = {
       typeBox.innerHTML = types.map((t) => {
         const active = boardTypeFilter === t.id;
         return `
-          <button onclick="setBoardTypeFilter('${t.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200'}">
+          <button onclick="setBoardTypeFilter('${t.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${active ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
             ${t.label}
           </button>
         `;
@@ -954,21 +1265,32 @@ const firebaseConfig = {
 
       const waiting = filtered.filter(c => c.status === 'waiting').sort((a, b) => a.createdAt - b.createdAt);
       const inProgress = filtered.filter(c => c.status === 'in_progress').sort((a, b) => a.createdAt - b.createdAt);
-      const completed = filtered.filter(c => c.status === 'completed').sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt)).slice(0, 10);
+      const completed = filtered.filter(c => c.status === 'completed').sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt)).slice(0, 12);
 
+      // 오늘 완료 / 평균 조치 KPI (현황판 상단 바)
+      const todayYMD = formatDateYMD(Date.now());
+      const todayCompleted = calls.filter(c => c.status === 'completed' && formatDateYMD(c.createdAt) === todayYMD && c.completedAt);
       document.getElementById('boardWaitingCount').textContent = waiting.length;
       document.getElementById('boardProgressCount').textContent = inProgress.length;
+      document.getElementById('boardCompletedTodayCount').textContent = todayCompleted.length;
       document.getElementById('recentCompletedCount').textContent = completed.length;
+
+      if (todayCompleted.length > 0) {
+        const avgMs = todayCompleted.reduce((sum, c) => sum + Math.max(0, c.completedAt - c.createdAt), 0) / todayCompleted.length;
+        document.getElementById('boardAvgTimeToday').textContent = formatDurationMin(avgMs);
+      } else {
+        document.getElementById('boardAvgTimeToday').textContent = '-';
+      }
 
       const activeList = [...waiting, ...inProgress];
       const container = document.getElementById('activeCallsList');
 
       if (activeList.length === 0) {
         container.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
-            <div class="text-3xl">✅</div>
-            <div class="text-sm font-bold text-slate-700">현재 미조치 호출이 없습니다</div>
-            <div class="text-xs text-slate-400">모든 라인이 정상 가동 중입니다.</div>
+          <div class="md:col-span-2 pc-card bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+            <div class="text-4xl">✅</div>
+            <div class="text-base font-extrabold">현재 미조치 호출이 없습니다</div>
+            <div class="text-xs pc-subtext text-slate-400">모든 라인이 정상 가동 중입니다.</div>
           </div>
         `;
       } else {
@@ -976,8 +1298,8 @@ const firebaseConfig = {
           const typeObj = CALL_TYPES.find(t => t.id === c.typeId) || CALL_TYPES[0];
           const isWaiting = c.status === 'waiting';
           const cardClass = isWaiting
-            ? 'bg-white rounded-2xl p-4 border-2 border-red-500 waiting-pulse shadow-sm space-y-3'
-            : 'bg-white rounded-2xl p-4 border-2 border-blue-500 shadow-sm space-y-3';
+            ? 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-red-500 waiting-pulse shadow-md flex flex-col justify-between space-y-3'
+            : 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-blue-500 shadow-md flex flex-col justify-between space-y-3';
           const statusBadge = isWaiting
             ? '<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-extrabold">대기중</span>'
             : '<span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold">조치중</span>';
@@ -986,56 +1308,79 @@ const firebaseConfig = {
             ? `<div class="flex flex-wrap gap-1">${c.symptoms.map(s => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">#${escapeHtml(s)}</span>`).join('')}</div>`
             : '';
 
+          const callPhotoHtml = c.callPhoto
+            ? `<div onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(c.line)} · ${escapeHtml(c.process)} (발생 시 첨부 사진)')" class="cursor-pointer group relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950">
+                 <img src="${c.callPhoto}" alt="발생 사진" class="w-full h-36 object-cover group-hover:scale-105 transition duration-200" />
+                 <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold">🔍 발생 사진 확대</span>
+               </div>`
+            : '';
+
           return `
             <div class="${cardClass}">
-              <div class="flex items-start justify-between gap-2">
-                <div class="space-y-1">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    ${statusBadge}
-                    <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${typeObj.badge}">${escapeHtml(c.typeLabel)}</span>
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      ${statusBadge}
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${typeObj.badge}">${escapeHtml(c.typeLabel)}</span>
+                    </div>
+                    <div class="text-lg font-extrabold tracking-tight">${escapeHtml(c.line)} <span class="text-slate-400 font-normal">·</span> ${escapeHtml(c.process)}</div>
                   </div>
-                  <div class="text-base font-extrabold text-slate-900">${escapeHtml(c.line)} <span class="text-slate-400 font-normal">·</span> ${escapeHtml(c.process)}</div>
+                  <div class="text-right shrink-0">
+                    <div class="text-[11px] pc-subtext text-slate-400 font-semibold">경과시간</div>
+                    <div class="text-lg font-black font-mono ${isWaiting ? 'text-red-600' : 'text-blue-600'}" data-timer-start="${c.createdAt}">${formatElapsed(Date.now() - c.createdAt)}</div>
+                  </div>
                 </div>
-                <div class="text-right shrink-0">
-                  <div class="text-[11px] text-slate-400 font-semibold">경과시간</div>
-                  <div class="text-base font-black font-mono ${isWaiting ? 'text-red-600' : 'text-blue-600'}" data-timer-start="${c.createdAt}">${formatElapsed(Date.now() - c.createdAt)}</div>
-                </div>
+
+                ${symptomsHtml}
+                ${c.memo ? `<p class="pc-memo text-xs text-slate-700 bg-slate-50 rounded-xl p-2.5 border border-slate-100">${escapeHtml(c.memo)}</p>` : ''}
+                ${callPhotoHtml}
               </div>
 
-              ${symptomsHtml}
-              ${c.memo ? `<p class="text-xs text-slate-700 bg-slate-50 rounded-xl p-2.5 border border-slate-100">${escapeHtml(c.memo)}</p>` : ''}
+              <div class="space-y-2.5 pt-1">
+                <div class="flex items-center justify-between text-[11px] pc-subtext text-slate-500 border-t border-slate-100/20 pt-2">
+                  <span>호출: ${escapeHtml(c.caller || '-')} (${formatTime(c.createdAt)})</span>
+                  ${c.responder ? `<span class="font-bold text-blue-500">담당: ${escapeHtml(c.responder)}</span>` : ''}
+                </div>
 
-              <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                <span>호출: ${escapeHtml(c.caller || '-')} (${formatTime(c.createdAt)})</span>
-                ${c.responder ? `<span class="font-bold text-blue-700">담당: ${escapeHtml(c.responder)}</span>` : ''}
-              </div>
-
-              <div class="flex gap-2 pt-1">
-                ${isWaiting
-                  ? `<button onclick="openActionModal('${c.id}', 'accept')" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition">접수 (조치 시작)</button>`
-                  : `<button onclick="openActionModal('${c.id}', 'complete')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">조치 완료 처리</button>`
-                }
-                <button onclick="deleteCall('${c.id}')" title="이 호출 삭제" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600 text-xs font-bold transition">삭제</button>
+                <div class="flex gap-2">
+                  ${isWaiting
+                    ? `<button onclick="openActionModal('${c.id}', 'accept')" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition shadow-sm">접수 (조치 시작)</button>`
+                    : `<button onclick="openActionModal('${c.id}', 'complete')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm">조치 완료 처리</button>`
+                  }
+                  <button onclick="deleteCall('${c.id}')" title="이 호출 삭제" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-xs font-bold transition">삭제</button>
+                </div>
               </div>
             </div>
           `;
         }).join('');
       }
 
+      // 최근 조치완료 내역 (전/후 사진 썸네일 포함)
       const recentBox = document.getElementById('recentCompletedList');
       if (completed.length === 0) {
-        recentBox.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">완료된 내역이 없습니다.</div>';
+        recentBox.innerHTML = '<div class="p-6 text-center text-xs pc-subtext text-slate-400">완료된 내역이 없습니다.</div>';
       } else {
         recentBox.innerHTML = completed.map((c) => {
           const duration = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
+          const thumbs = [];
+          if (c.callPhoto) {
+            thumbs.push(`<button onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(c.line)} 발생 시 사진')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">📷 발생사진</button>`);
+          }
+          if (c.actionPhoto) {
+            thumbs.push(`<button onclick="openPhotoViewer('${c.actionPhoto}', '${escapeHtml(c.line)} 조치 완료 사진')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">✅ 조치사진</button>`);
+          }
           return `
-            <div class="px-4 py-3 text-xs space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-slate-800">${escapeHtml(c.line)} · ${escapeHtml(c.process)} (${escapeHtml(c.typeLabel)})</span>
-                <span class="text-[11px] font-bold text-emerald-600">소요 ${duration}</span>
+            <div class="px-4 py-3 text-xs space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold">${escapeHtml(c.line)} · ${escapeHtml(c.process)} (${escapeHtml(c.typeLabel)})</span>
+                <span class="text-[11px] font-bold text-emerald-500 shrink-0">소요 ${duration}</span>
               </div>
-              <div class="text-slate-500">담당: ${escapeHtml(c.responder || '-')} ${c.actionNote ? `| ${escapeHtml(c.actionNote)}` : ''}</div>
-              <div class="text-[10px] text-slate-400">${formatDateTime(c.createdAt)} → ${formatTime(c.completedAt)}</div>
+              <div class="pc-subtext text-slate-500">담당: ${escapeHtml(c.responder || '-')} ${c.actionNote ? `| ${escapeHtml(c.actionNote)}` : ''}</div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] pc-subtext text-slate-400">${formatDateTime(c.createdAt)} → ${formatTime(c.completedAt)}</span>
+                ${thumbs.length ? `<div class="flex gap-1">${thumbs.join('')}</div>` : ''}
+              </div>
             </div>
           `;
         }).join('');
@@ -1224,6 +1569,8 @@ const firebaseConfig = {
         symptoms: [],
         memo: document.getElementById('manualMemo').value.trim(),
         caller: document.getElementById('manualCaller').value.trim() || '관리자 수동등록',
+        callPhoto: '',
+        actionPhoto: '',
         status,
         responder: document.getElementById('manualResponder').value.trim(),
         actionNote: document.getElementById('manualActionNote').value.trim(),
@@ -1251,12 +1598,13 @@ const firebaseConfig = {
       }
     }
 
-    // 조치 접수 / 완료 모달
+    // 조치 접수 / 완료 모달 (조치 완료 시 사진 첨부 포함)
     function openActionModal(id, mode) {
       const target = calls.find(c => c.id === id);
       if (!target) return;
       actionTargetId = id;
       actionTargetMode = mode;
+      clearPhoto('action');
 
       document.getElementById('actionModalTitle').textContent = mode === 'accept' ? '호출 접수 (조치 시작)' : '조치 완료 처리';
       document.getElementById('actionModalInfo').innerHTML = `
@@ -1280,6 +1628,7 @@ const firebaseConfig = {
       document.getElementById('actionModal').classList.add('hidden');
       actionTargetId = null;
       actionTargetMode = null;
+      clearPhoto('action');
     }
 
     function confirmActionModal() {
@@ -1292,7 +1641,13 @@ const firebaseConfig = {
 
       const updateData = actionTargetMode === 'accept'
         ? { status: 'in_progress', responder, acceptedAt: Date.now() }
-        : { status: 'completed', responder, actionNote, completedAt: Date.now() };
+        : {
+            status: 'completed',
+            responder,
+            actionNote,
+            actionPhoto: pendingActionPhoto || '',
+            completedAt: Date.now()
+          };
 
       if (isFirebaseMode) {
         db.collection('andon_calls').doc(actionTargetId).update(updateData).then(() => {
@@ -1300,7 +1655,7 @@ const firebaseConfig = {
           showToast(actionTargetMode === 'accept' ? '조치 접수가 완료되었습니다.' : '조치 완료 처리되었습니다.');
         }).catch((err) => {
           console.error(err);
-          showToast('업데이트 실패 (Firebase 규칙 확인)');
+          showToast('업데이트 실패 (사진 용량 또는 규칙 확인)');
         });
       } else {
         const idx = calls.findIndex(c => c.id === actionTargetId);
@@ -1314,12 +1669,11 @@ const firebaseConfig = {
       }
     }
 
-    // 탭 3: 이력 및 통계 (기간 설정 연동)
+    // 탭 3: 이력 및 통계 (기간 설정 + 전/후 사진 확인 연동)
     function renderStatsAndHistory() {
       const startVal = document.getElementById('historyStartDate')?.value || '';
       const endVal = document.getElementById('historyEndDate')?.value || '';
 
-      // 기간 요약 텍스트 업데이트
       const periodLabelEl = document.getElementById('periodSummaryLabel');
       const kpiTotalLabelEl = document.getElementById('kpiTotalLabel');
       if (!startVal && !endVal) {
@@ -1347,7 +1701,6 @@ const firebaseConfig = {
         document.getElementById('kpiAvgTime').textContent = '-';
       }
 
-      // 유형별 비중 (선택 기간 기준)
       const total = periodCalls.length || 1;
       const typeStatsBox = document.getElementById('statsByType');
       typeStatsBox.innerHTML = CALL_TYPES.map((t) => {
@@ -1356,23 +1709,22 @@ const firebaseConfig = {
         return `
           <div class="space-y-1">
             <div class="flex justify-between text-xs">
-              <span class="font-semibold text-slate-700">${t.label}</span>
-              <span class="font-bold text-slate-500">${cnt}건 (${pct}%)</span>
+              <span class="font-semibold">${t.label}</span>
+              <span class="font-bold pc-subtext text-slate-500">${cnt}건 (${pct}%)</span>
             </div>
-            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="w-full h-2 bg-slate-200/60 rounded-full overflow-hidden">
               <div class="h-full ${t.bar} rounded-full transition-all" style="width: ${pct}%"></div>
             </div>
           </div>
         `;
       }).join('');
 
-      // 라인별 건수 (선택 기간 기준)
       const lineMap = {};
       periodCalls.forEach(c => { lineMap[c.line] = (lineMap[c.line] || 0) + 1; });
       const lineEntries = Object.entries(lineMap).sort((a, b) => b[1] - a[1]);
       const lineStatsBox = document.getElementById('statsByLine');
       if (lineEntries.length === 0) {
-        lineStatsBox.innerHTML = '<div class="text-xs text-slate-400">선택 기간 내 집계된 이력이 없습니다.</div>';
+        lineStatsBox.innerHTML = '<div class="text-xs pc-subtext text-slate-400">선택 기간 내 집계된 이력이 없습니다.</div>';
       } else {
         const maxCnt = lineEntries[0][1] || 1;
         lineStatsBox.innerHTML = lineEntries.map(([lineName, cnt]) => {
@@ -1380,18 +1732,17 @@ const firebaseConfig = {
           return `
             <div class="space-y-1">
               <div class="flex justify-between text-xs">
-                <span class="font-semibold text-slate-700">${escapeHtml(lineName)}</span>
-                <span class="font-bold text-slate-500">${cnt}건</span>
+                <span class="font-semibold">${escapeHtml(lineName)}</span>
+                <span class="font-bold pc-subtext text-slate-500">${cnt}건</span>
               </div>
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-slate-700 rounded-full transition-all" style="width: ${pct}%"></div>
+              <div class="w-full h-2 bg-slate-200/60 rounded-full overflow-hidden">
+                <div class="h-full bg-blue-600 rounded-full transition-all" style="width: ${pct}%"></div>
               </div>
             </div>
           `;
         }).join('');
       }
 
-      // 키워드 + 상태 필터 적용
       const keyword = (document.getElementById('historySearch').value || '').trim().toLowerCase();
       const statusFilter = document.getElementById('historyStatusFilter').value;
 
@@ -1408,7 +1759,7 @@ const firebaseConfig = {
 
       const listBox = document.getElementById('historyList');
       if (filteredHistory.length === 0) {
-        listBox.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">선택한 기간 및 조건에 맞는 이력이 없습니다.</div>';
+        listBox.innerHTML = '<div class="md:col-span-2 py-8 text-center text-xs pc-subtext text-slate-400">선택한 기간 및 조건에 맞는 이력이 없습니다.</div>';
       } else {
         listBox.innerHTML = filteredHistory.map((c) => {
           const statusLabel = c.status === 'waiting'
@@ -1417,19 +1768,42 @@ const firebaseConfig = {
               ? '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">조치중</span>'
               : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">조치완료</span>';
           const dur = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
+
+          const photoStrip = (c.callPhoto || c.actionPhoto)
+            ? `<div class="grid grid-cols-2 gap-2 pt-1.5">
+                ${c.callPhoto
+                  ? `<div onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(c.line)} · ${escapeHtml(c.process)} (발생 사진)')" class="cursor-pointer relative rounded-lg overflow-hidden border border-slate-300 bg-black">
+                       <img src="${c.callPhoto}" alt="발생" class="w-full h-24 object-cover" />
+                       <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-red-600/90 text-white text-[9px] font-bold">발생 시</span>
+                     </div>`
+                  : `<div class="rounded-lg border border-dashed border-slate-300/60 h-24 flex items-center justify-center text-[10px] text-slate-400">발생 사진 없음</div>`
+                }
+                ${c.actionPhoto
+                  ? `<div onclick="openPhotoViewer('${c.actionPhoto}', '${escapeHtml(c.line)} · ${escapeHtml(c.process)} (조치 완료 사진)')" class="cursor-pointer relative rounded-lg overflow-hidden border border-slate-300 bg-black">
+                       <img src="${c.actionPhoto}" alt="조치완료" class="w-full h-24 object-cover" />
+                       <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[9px] font-bold">조치 후</span>
+                     </div>`
+                  : `<div class="rounded-lg border border-dashed border-slate-300/60 h-24 flex items-center justify-center text-[10px] text-slate-400">조치 사진 없음</div>`
+                }
+              </div>`
+            : '';
+
           return `
-            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1 text-xs">
-              <div class="flex items-center justify-between gap-2">
-                <div class="font-bold text-slate-800">${escapeHtml(c.line)} · ${escapeHtml(c.process)}</div>
-                <div class="flex items-center gap-1.5">
-                  ${statusLabel}
-                  <button onclick="deleteCall('${c.id}')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-red-500 hover:bg-red-50">삭제</button>
+            <div class="pc-memo p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1.5 text-xs flex flex-col justify-between">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-bold">${escapeHtml(c.line)} · ${escapeHtml(c.process)}</div>
+                  <div class="flex items-center gap-1.5">
+                    ${statusLabel}
+                    <button onclick="deleteCall('${c.id}')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-red-500 hover:bg-red-50">삭제</button>
+                  </div>
                 </div>
+                <div class="pc-subtext text-slate-600 font-semibold">${escapeHtml(c.typeLabel)} ${(c.symptoms || []).map(s => '#' + escapeHtml(s)).join(' ')}</div>
+                ${c.memo ? `<div class="pc-subtext text-slate-600">내용: ${escapeHtml(c.memo)}</div>` : ''}
+                ${c.actionNote ? `<div class="text-emerald-600 font-semibold">조치: ${escapeHtml(c.actionNote)}</div>` : ''}
+                ${photoStrip}
               </div>
-              <div class="text-slate-600 font-semibold">${escapeHtml(c.typeLabel)} ${(c.symptoms || []).map(s => '#' + escapeHtml(s)).join(' ')}</div>
-              ${c.memo ? `<div class="text-slate-600">내용: ${escapeHtml(c.memo)}</div>` : ''}
-              ${c.actionNote ? `<div class="text-emerald-700">조치: ${escapeHtml(c.actionNote)}</div>` : ''}
-              <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1">
+              <div class="flex items-center justify-between text-[10px] pc-subtext text-slate-400 pt-1.5 border-t border-slate-200/40">
                 <span>${formatDateTime(c.createdAt)} · 호출: ${escapeHtml(c.caller || '-')}</span>
                 <span>담당: ${escapeHtml(c.responder || '-')} / 소요: ${dur}</span>
               </div>
@@ -1439,7 +1813,7 @@ const firebaseConfig = {
       }
     }
 
-    // CSV 다운로드 (선택한 기간·필터 기준)
+    // CSV 다운로드
     function downloadCSV() {
       const periodCalls = getPeriodFilteredCalls();
       const keyword = (document.getElementById('historySearch').value || '').trim().toLowerCase();
@@ -1459,7 +1833,7 @@ const firebaseConfig = {
         return;
       }
 
-      const headers = ['발생일시', '라인', '공정', '호출유형', '증상태그', '상세내용', '호출자', '상태', '담당자', '조치내용', '완료일시', '소요시간(분)'];
+      const headers = ['발생일시', '라인', '공정', '호출유형', '증상태그', '상세내용', '호출자', '발생사진첨부', '상태', '담당자', '조치내용', '조치사진첨부', '완료일시', '소요시간(분)'];
       const rows = exportList.map((c) => {
         const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
         const durMin = c.completedAt ? ((c.completedAt - c.createdAt) / 60000).toFixed(1) : '';
@@ -1471,9 +1845,11 @@ const firebaseConfig = {
           (c.symptoms || []).join(', '),
           c.memo || '',
           c.caller || '',
+          c.callPhoto ? 'Y' : 'N',
           statusKr,
           c.responder || '',
           c.actionNote || '',
+          c.actionPhoto ? 'Y' : 'N',
           c.completedAt ? formatDateTime(c.completedAt) : '',
           durMin
         ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
@@ -1496,7 +1872,7 @@ const firebaseConfig = {
       showToast(`CSV 다운로드 완료 (${exportList.length}건)`);
     }
 
-    // 설정 모달 (라인/공정 & 증상 태그)
+    // 설정 모달
     function openSettingsModal(tab = 'lines') {
       renderLineManager();
       renderTagManager();
@@ -1592,7 +1968,6 @@ const firebaseConfig = {
       saveLinesConfig();
     }
 
-    // 증상 태그 관리
     function renderTagManager() {
       const box = document.getElementById('tagManagerList');
       box.innerHTML = CALL_TYPES.map((t) => {
@@ -1645,7 +2020,7 @@ const firebaseConfig = {
     function openFirebaseGuide() {
       document.getElementById('guideCurrentState').textContent = isFirebaseMode
         ? '✅ 현재 Firebase Firestore 실시간 DB와 정상 연동되어 있습니다.'
-        : '⚠️ 현재 로컬 데모 모드입니다. 다른 휴대폰과 실시간으로 공유하려면 아래 절차대로 Firebase 설정값을 입력해 주세요.';
+        : '⚠️ 현재 로컬 데모 모드입니다. 다른 휴대폰/PC와 실시간으로 공유하려면 아래 절차대로 Firebase 설정값을 입력해 주세요.';
       document.getElementById('firebaseGuideModal').classList.remove('hidden');
     }
 
