@@ -670,7 +670,6 @@ service cloud.firestore {
       messagingSenderId: "123456789012",
       appId: "1:123456789012:web:abcdef123456"
     };
-
     // =========================================================================
 
     const CALL_TYPES = [
@@ -912,14 +911,15 @@ service cloud.firestore {
     }
 
     // Microsoft Teams 웹훅 알림 발송 (Power Automate Adaptive Card 규격)
+    function sanitizeCardLine(val, fallback = '-') {
+      const raw = (val === undefined || val === null || String(val).trim() === '') ? fallback : String(val);
+      return raw.split('\r').join(' ').split('\n').join(' ').trim() || fallback;
+    }
+
     function buildAdaptiveCardPayload(headerTitle, accentColor, facts, appUrl, summaryText) {
       const factItems = (facts || []).map((f) => ({
         type: 'TextBlock',
-        text: `**${String(f.name || '').replace(/
-?
-/g, ' ')}:** ${String(f.value || '-').replace(/
-?
-/g, ' ')}`,
+        text: '**' + sanitizeCardLine(f.name, '') + ':** ' + sanitizeCardLine(f.value, '-'),
         wrap: true,
         spacing: 'Small',
         size: 'Small'
@@ -928,9 +928,7 @@ service cloud.firestore {
       const cardBody = [
         {
           type: 'TextBlock',
-          text: String(headerTitle || '안돈 알림').replace(/
-?
-/g, ' '),
+          text: sanitizeCardLine(headerTitle, '안돈 알림'),
           weight: 'Bolder',
           size: 'Medium',
           color: accentColor || 'Attention',
@@ -953,10 +951,9 @@ service cloud.firestore {
         ]
       };
 
-      // Power Automate 'Post card in a chat or channel' / Teams Workflow 호환 래퍼
       return {
         type: 'message',
-        summary: summaryText || headerTitle,
+        summary: sanitizeCardLine(summaryText || headerTitle, '안돈 알림'),
         attachments: [
           {
             contentType: 'application/vnd.microsoft.card.adaptive',
@@ -977,7 +974,7 @@ service cloud.firestore {
 
       const appUrl = window.location.origin + window.location.pathname + '?tab=board';
       const symptomsStr = (callData.symptoms && callData.symptoms.length > 0)
-        ? callData.symptoms.map(s => `#${s}`).join(', ')
+        ? callData.symptoms.map(s => '#' + s).join(', ')
         : '없음';
 
       let titleText = '';
