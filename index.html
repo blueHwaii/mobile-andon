@@ -896,7 +896,62 @@ service cloud.firestore {
       }
     }
 
-    // Microsoft Teams 웹훅 알림 발송 (유형별 담당 채널 분기 + 공통 폴백)
+    // Microsoft Teams 웹훅 알림 발송 (Power Automate Adaptive Card 규격)
+    function buildAdaptiveCardPayload(headerTitle, accentColor, facts, appUrl, summaryText) {
+      const factItems = (facts || []).map((f) => ({
+        type: 'TextBlock',
+        text: `**${String(f.name || '').replace(/
+?
+/g, ' ')}:** ${String(f.value || '-').replace(/
+?
+/g, ' ')}`,
+        wrap: true,
+        spacing: 'Small',
+        size: 'Small'
+      }));
+
+      const cardBody = [
+        {
+          type: 'TextBlock',
+          text: String(headerTitle || '안돈 알림').replace(/
+?
+/g, ' '),
+          weight: 'Bolder',
+          size: 'Medium',
+          color: accentColor || 'Attention',
+          wrap: true
+        },
+        ...factItems
+      ];
+
+      const cardContent = {
+        $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
+        type: 'AdaptiveCard',
+        version: '1.4',
+        body: cardBody,
+        actions: [
+          {
+            type: 'Action.OpenUrl',
+            title: '실시간 현황판 열기',
+            url: appUrl
+          }
+        ]
+      };
+
+      // Power Automate 'Post card in a chat or channel' / Teams Workflow 호환 래퍼
+      return {
+        type: 'message',
+        summary: summaryText || headerTitle,
+        attachments: [
+          {
+            contentType: 'application/vnd.microsoft.card.adaptive',
+            contentUrl: null,
+            content: cardContent
+          }
+        ]
+      };
+    }
+
     async function sendTeamsNotification(callData, eventType = 'new') {
       if (!teamsConfig || !teamsConfig.enabled) return;
       if (eventType === 'completed' && !teamsConfig.notifyOnComplete) return;
@@ -911,12 +966,12 @@ service cloud.firestore {
         : '없음';
 
       let titleText = '';
-      let themeColor = 'DC2626';
+      let cardColor = 'Attention';
       let facts = [];
 
       if (eventType === 'new') {
         titleText = `🚨 [안돈 호출 발생] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
-        themeColor = callData.typeId === 'material' ? 'D97706' : callData.typeId === 'quality' ? '7C3AED' : 'DC2626';
+        cardColor = callData.typeId === 'material' ? 'Warning' : callData.typeId === 'quality' ? 'Accent' : 'Attention';
         facts = [
           { name: '발생 위치', value: `${callData.line} / ${callData.process}` },
           { name: '호출 유형', value: callData.typeLabel },
@@ -928,7 +983,7 @@ service cloud.firestore {
       } else {
         const dur = callData.completedAt ? formatDurationMin(callData.completedAt - callData.createdAt) : '-';
         titleText = `✅ [안돈 조치 완료] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
-        themeColor = '059669';
+        cardColor = 'Good';
         facts = [
           { name: '조치 위치', value: `${callData.line} / ${callData.process}` },
           { name: '담당자', value: callData.responder || '-' },
@@ -937,32 +992,7 @@ service cloud.firestore {
         ];
       }
 
-      // Teams Incoming Webhook & Power Automate Workflows 호환 페이로드
-      const bodyLines = [
-        `**${titleText}**`,
-        ...facts.map(f => `- **${f.name}:** ${f.value}`),
-        `👉 [실시간 안돈 현황판 바로가기](${appUrl})`
-      ];
-
-      const payload = {
-        text: bodyLines.join('\n\n'),
-        title: titleText,
-        themeColor: themeColor,
-        sections: [
-          {
-            activityTitle: titleText,
-            facts: facts,
-            markdown: true
-          }
-        ],
-        potentialAction: [
-          {
-            '@type': 'OpenUri',
-            name: '실시간 현황판 열기',
-            targets: [{ os: 'default', uri: appUrl }]
-          }
-        ]
-      };
+      const payload = buildAdaptiveCardPayload(titleText, cardColor, facts, appUrl, titleText);
 
       try {
         await fetch(targetUrl, {
@@ -985,11 +1015,16 @@ service cloud.firestore {
       }
 
       const appUrl = window.location.origin + window.location.pathname + '?tab=board';
-      const testPayload = {
-        text: `🔔 **[스마트 모바일 안돈 연동 테스트]**\n\n- **상태:** 정상 연결되었습니다.\n- **테스트 시각:** ${formatDateTime(Date.now())}\n\n👉 [실시간 안돈 현황판 바로가기](${appUrl})`,
-        title: '스마트 모바일 안돈 Teams 연동 테스트',
-        themeColor: '2563EB'
-      };
+      const testPayload = buildAdaptiveCardPayload(
+        '🔔 [스마트 모바일 안돈 연동 테스트]',
+        'Accent',
+        [
+          { name: '연동 상태', value: 'Power Automate Adaptive Card 정상 연결' },
+          { name: '테스트 시각', value: formatDateTime(Date.now()) }
+        ],
+        appUrl,
+        '스마트 모바일 안돈 Teams 연동 테스트'
+      );
 
       try {
         await fetch(targetUrl, {
