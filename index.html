@@ -25,7 +25,6 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-    /* PC 모니터용 다크 테마 전환 스타일 */
     body.tv-dark { background-color: #0b1120; color: #f8fafc; }
     body.tv-dark .pc-card { background-color: #1e293b; border-color: #334155; color: #f8fafc; }
     body.tv-dark .pc-subtext { color: #94a3b8; }
@@ -46,11 +45,15 @@
           </svg>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base lg:text-lg font-extrabold tracking-tight truncate">스마트 모바일 안돈</h1>
             <button id="dbStatusBadge" onclick="openFirebaseGuide()" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition shrink-0">
               <span id="dbStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               <span id="dbStatusText">로컬 데모 모드</span>
+            </button>
+            <button id="teamsStatusBadge" onclick="openSettingsModal('teams')" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 transition shrink-0">
+              <span id="teamsStatusDot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+              <span id="teamsStatusText">Teams 미연동</span>
             </button>
           </div>
           <p id="headerLiveClock" class="hidden sm:block text-[11px] text-slate-400 font-mono mt-0.5"></p>
@@ -73,7 +76,6 @@
 
       <!-- 우측 컨트롤 버튼들 -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <!-- 다크모드 토글 -->
         <button id="darkThemeBtn" onclick="toggleDarkTheme()" title="현황판 다크/라이트 테마 전환" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
           <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
@@ -83,7 +85,6 @@
           </svg>
         </button>
 
-        <!-- 소리/음성 토글 -->
         <button id="soundToggleBtn" onclick="toggleSound()" title="알림음 및 음성안내 켜기/끄기" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
           <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
@@ -93,8 +94,7 @@
           </svg>
         </button>
 
-        <!-- 기준정보 관리 -->
-        <button onclick="openSettingsModal('lines')" title="라인/공정/태그/알람설정" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
+        <button onclick="openSettingsModal('lines')" title="라인/공정/태그/Teams 연동 설정" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -148,7 +148,10 @@
       </div>
 
       <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
-        <h2 class="text-sm font-bold">2. 호출 유형 선택</h2>
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">2. 호출 유형 선택</h2>
+          <button onclick="openSettingsModal('teams')" class="text-xs font-semibold text-indigo-600 hover:underline">Teams 담당채널 설정</button>
+        </div>
         <div id="callTypeGrid" class="grid grid-cols-2 gap-2.5"></div>
       </div>
 
@@ -188,7 +191,6 @@
 
     <!-- 탭 2: 실시간 현황판 -->
     <section id="tab-board" class="hidden space-y-5">
-      <!-- 상단 KPI 요약 바 -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="rounded-2xl p-4 bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-md shadow-red-500/20 flex items-center justify-between">
           <div>
@@ -223,13 +225,11 @@
         </div>
       </div>
 
-      <!-- 필터 바 -->
       <div class="pc-card bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div id="boardLineFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
         <div id="boardTypeFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <!-- PC 2단 메인 영역 -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div class="lg:col-span-8 space-y-3">
           <div class="flex items-center justify-between px-1">
@@ -259,7 +259,6 @@
 
     <!-- 탭 3: 이력 및 통계 -->
     <section id="tab-stats" class="hidden max-w-5xl mx-auto space-y-4">
-      <!-- 조회 기간 설정 카드 -->
       <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold">조회 기간 설정</h3>
@@ -281,7 +280,6 @@
         </div>
       </div>
 
-      <!-- 선택 기간 KPI -->
       <div class="grid grid-cols-3 gap-3">
         <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
           <div id="kpiTotalLabel" class="text-xs font-semibold pc-subtext text-slate-500">기간 총 발생</div>
@@ -297,7 +295,6 @@
         </div>
       </div>
 
-      <!-- 유형별 / 라인별 통계 -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
           <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-3">유형별 발생 비중 <span class="text-slate-400 font-normal">(선택 기간)</span></h3>
@@ -309,7 +306,6 @@
         </div>
       </div>
 
-      <!-- 검색 / 필터 / DB 추가·삭제 / 사진 포함 리포트 다운로드 -->
       <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h3 class="text-sm font-bold">이력 목록 (<span id="historyFilteredCount">0</span>건)</h3>
@@ -500,18 +496,20 @@
     </div>
   </div>
 
-  <!-- 설정 관리 모달 (라인/공정 & 증상 태그 & 반복 알람 주기) -->
+  <!-- 설정 관리 모달 (라인/공정 & 증상 태그·알람 & Teams 웹훅 연동) -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white text-slate-900 w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+    <div class="bg-white text-slate-900 w-full max-w-lg max-h-[88vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800">기준정보 및 알람 설정</h3>
+        <h3 class="text-base font-extrabold text-slate-800">기준정보 · 알람 · Teams 연동</h3>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
-      <div class="grid grid-cols-2 border-b border-slate-200 text-xs font-bold">
-        <button id="settingsTabLines" onclick="switchSettingsTab('lines')" class="py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40">라인 / 공정 관리</button>
-        <button id="settingsTabTags" onclick="switchSettingsTab('tags')" class="py-2.5 text-slate-500 border-b-2 border-transparent">증상 태그 · 알람</button>
+      <div class="grid grid-cols-3 border-b border-slate-200 text-xs font-bold">
+        <button id="settingsTabLines" onclick="switchSettingsTab('lines')" class="py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40">라인 / 공정</button>
+        <button id="settingsTabTags" onclick="switchSettingsTab('tags')" class="py-2.5 text-slate-500 border-b-2 border-transparent">태그 · 알람</button>
+        <button id="settingsTabTeams" onclick="switchSettingsTab('teams')" class="py-2.5 text-slate-500 border-b-2 border-transparent">Teams 연동</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- 서브탭 1: 라인/공정 -->
         <div id="settingsPanelLines" class="space-y-4">
           <div class="flex gap-2">
             <input id="newLineName" type="text" placeholder="새 라인 이름 (예: 사출 1라인)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -519,8 +517,9 @@
           </div>
           <div id="lineManagerList" class="space-y-3"></div>
         </div>
+
+        <!-- 서브탭 2: 증상 태그 & 반복 알람 -->
         <div id="settingsPanelTags" class="hidden space-y-4">
-          <!-- 반복 경고 알람 주기 설정 -->
           <div class="p-3.5 rounded-xl border border-red-200 bg-red-50/60 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-red-700">🚨 미접수 호출 반복 경고 알람</span>
@@ -536,9 +535,80 @@
           </div>
           <div id="tagManagerList" class="space-y-3"></div>
         </div>
+
+        <!-- 서브탭 3: Microsoft Teams 웹훅 연동 -->
+        <div id="settingsPanelTeams" class="hidden space-y-3.5 text-xs">
+          <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-indigo-900 text-sm">Microsoft Teams 자동 알림</span>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-indigo-700">
+                <input id="teamsEnabledCheckbox" type="checkbox" class="w-4 h-4 rounded accent-indigo-600" />
+                <span>연동 사용</span>
+              </label>
+            </div>
+            <p class="text-[11px] text-indigo-800 leading-relaxed">
+              호출 유형별 담당 팀즈 채널(또는 Power Automate Workflows) 웹훅 URL을 입력하면, 이상 발생 시 해당 담당 채널로 즉시 푸시 알림이 발송됩니다.
+            </p>
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">공통(기본) Teams 웹훅 URL</label>
+              <input id="teamsUrlDefault" type="url" placeholder="https://...webhook.office.com/... 또는 Power Automate URL" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p class="text-[10px] text-slate-400 mt-0.5">* 유형별 전용 URL이 비어 있을 때 이 주소로 발송됩니다.</p>
+            </div>
+
+            <div class="border-t border-slate-200 pt-2.5 space-y-2.5">
+              <div class="font-extrabold text-slate-700">호출 유형별 지정 담당 채널 URL (선택)</div>
+
+              <div>
+                <label class="block font-bold text-red-600 mb-1">🔧 설비 고장 (예: 공무/보전팀 채널)</label>
+                <input id="teamsUrl_equipment" type="url" placeholder="공무팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-amber-700 mb-1">📦 자재 부족 (예: 자재/물류팀 채널)</label>
+                <input id="teamsUrl_material" type="url" placeholder="자재팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-purple-700 mb-1">🔍 품질 이상 (예: 품질관리팀 채널)</label>
+                <input id="teamsUrl_quality" type="url" placeholder="품질팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-purple-500" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-rose-700 mb-1">🚨 안전 / 긴급 (예: 안전환경/관리자 채널)</label>
+                <input id="teamsUrl_safety" type="url" placeholder="안전관리자 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-rose-500" />
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 pt-1 font-semibold text-slate-700 cursor-pointer">
+              <input id="teamsNotifyCompleteCheckbox" type="checkbox" class="w-4 h-4 rounded accent-indigo-600" />
+              <span>조치 완료 시에도 Teams 채널에 복구 알림 보내기</span>
+            </label>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" onclick="testTeamsWebhook()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
+              📨 테스트 메시지 발송
+            </button>
+            <button type="button" onclick="saveTeamsSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition">
+              💾 Teams 설정 저장
+            </button>
+          </div>
+
+          <details class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">
+            <summary class="font-bold text-slate-800 cursor-pointer">Teams 웹훅 URL 발급 방법 보기</summary>
+            <ol class="list-decimal pl-4 mt-2 space-y-1 leading-relaxed">
+              <li>MS Teams에서 알림을 받을 팀 채널 우측 <strong>점 3개(···) → 워크플로(Workflows)</strong>(또는 커넥터)를 클릭합니다.</li>
+              <li><strong>'웹후크 요청이 수신될 때 채널에 게시(Post to a channel when a webhook request is received)'</strong> 템플릿을 선택합니다.</li>
+              <li>팀과 채널을 지정하고 <strong>워크플로 추가</strong>를 누르면 생성되는 <strong>HTTP POST URL</strong>을 복사해 위 입력란에 붙여넣으세요.</li>
+            </ol>
+          </details>
+        </div>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-        <span>* 모든 기기에 실시간 반영됩니다.</span>
+        <span>* 설정은 DB에 저장되어 모든 기기에 공유됩니다.</span>
         <button onclick="testVoiceAlert()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold hover:bg-slate-700">🔊 음성 테스트</button>
       </div>
     </div>
@@ -592,7 +662,7 @@ service cloud.firestore {
     // [여기만 수정하세요] 본인의 Firebase 설정값을 아래에 붙여넣으세요.
     // 비워두면 오류 없이 '로컬 데모 모드(브라우저 저장)'로 자동 실행됩니다.
     // =========================================================================
-   const firebaseConfig = {
+    const firebaseConfig = {
       apiKey: "AIzaSyD-xxxxxxxxxxxxxxxxxxxx",
       authDomain: "m-andon.firebaseapp.com",
       projectId: "m-andon",
@@ -652,11 +722,24 @@ service cloud.firestore {
       { name: '캐리어 라인', processes: ['사출 공정', '후가공', '최종 검사'] }
     ];
 
+    const DEFAULT_TEAMS_CONFIG = {
+      enabled: false,
+      defaultUrl: '',
+      byType: {
+        equipment: '',
+        material: '',
+        quality: '',
+        safety: ''
+      },
+      notifyOnComplete: true
+    };
+
     // 상태 변수
     let db = null;
     let isFirebaseMode = false;
     let linesConfig = [];
     let tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
+    let teamsConfig = JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
     let calls = [];
     let selectedTypeId = 'equipment';
     let selectedTags = new Set();
@@ -672,7 +755,7 @@ service cloud.firestore {
     let initialLoadDone = false;
 
     // 반복 경고 알람 상태 변수
-    let alarmRepeatSeconds = 15; // 기본 15초마다 반복 경고
+    let alarmRepeatSeconds = 15;
     let alarmRepeatTimer = null;
     let waitingAlarmMuted = false;
 
@@ -683,6 +766,7 @@ service cloud.firestore {
     const LOCAL_CALLS_KEY = 'mobile_andon_calls_v2';
     const LOCAL_LINES_KEY = 'mobile_andon_lines_v2';
     const LOCAL_TAGS_KEY = 'mobile_andon_tags_v2';
+    const LOCAL_TEAMS_KEY = 'mobile_andon_teams_v1';
 
     // 초기화
     function init() {
@@ -693,7 +777,6 @@ service cloud.firestore {
       updateHeaderClock();
       startAlarmRepeatLoop();
 
-      // PC 넓은 화면(1024px 이상)으로 접속 시 바로 실시간 현황판 탭을 기본으로 열기
       const params = new URLSearchParams(window.location.search);
       const urlLine = params.get('line');
       const urlTab = params.get('tab');
@@ -790,6 +873,176 @@ service cloud.firestore {
         badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition shrink-0';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
         text.textContent = '로컬 데모 모드';
+      }
+    }
+
+    function updateTeamsBadge() {
+      const badge = document.getElementById('teamsStatusBadge');
+      const dot = document.getElementById('teamsStatusDot');
+      const text = document.getElementById('teamsStatusText');
+      if (!badge) return;
+      const hasAnyUrl = Boolean(
+        teamsConfig.defaultUrl ||
+        Object.values(teamsConfig.byType || {}).some(u => u && u.trim())
+      );
+      if (teamsConfig.enabled && hasAnyUrl) {
+        badge.className = 'hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 hover:bg-indigo-500/30 transition shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-indigo-400';
+        text.textContent = 'Teams 알림 ON';
+      } else {
+        badge.className = 'hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 transition shrink-0';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+        text.textContent = 'Teams 미연동';
+      }
+    }
+
+    // Microsoft Teams 웹훅 알림 발송 (유형별 담당 채널 분기 + 공통 폴백)
+    async function sendTeamsNotification(callData, eventType = 'new') {
+      if (!teamsConfig || !teamsConfig.enabled) return;
+      if (eventType === 'completed' && !teamsConfig.notifyOnComplete) return;
+
+      const typeUrl = (teamsConfig.byType && teamsConfig.byType[callData.typeId]) ? teamsConfig.byType[callData.typeId].trim() : '';
+      const targetUrl = typeUrl || (teamsConfig.defaultUrl || '').trim();
+      if (!targetUrl) return;
+
+      const appUrl = window.location.origin + window.location.pathname + '?tab=board';
+      const symptomsStr = (callData.symptoms && callData.symptoms.length > 0)
+        ? callData.symptoms.map(s => `#${s}`).join(', ')
+        : '없음';
+
+      let titleText = '';
+      let themeColor = 'DC2626';
+      let facts = [];
+
+      if (eventType === 'new') {
+        titleText = `🚨 [안돈 호출 발생] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
+        themeColor = callData.typeId === 'material' ? 'D97706' : callData.typeId === 'quality' ? '7C3AED' : 'DC2626';
+        facts = [
+          { name: '발생 위치', value: `${callData.line} / ${callData.process}` },
+          { name: '호출 유형', value: callData.typeLabel },
+          { name: '증상 태그', value: symptomsStr },
+          { name: '상세 내용', value: callData.memo || '-' },
+          { name: '호출자 / 시각', value: `${callData.caller || '-'} (${formatDateTime(callData.createdAt)})` },
+          { name: '사진 첨부', value: callData.callPhoto ? '📷 첨부됨 (현황판에서 확인)' : '없음' }
+        ];
+      } else {
+        const dur = callData.completedAt ? formatDurationMin(callData.completedAt - callData.createdAt) : '-';
+        titleText = `✅ [안돈 조치 완료] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
+        themeColor = '059669';
+        facts = [
+          { name: '조치 위치', value: `${callData.line} / ${callData.process}` },
+          { name: '담당자', value: callData.responder || '-' },
+          { name: '조치 내용', value: callData.actionNote || '-' },
+          { name: '소요 시간', value: `${dur} (${formatTime(callData.createdAt)} → ${formatTime(callData.completedAt)})` }
+        ];
+      }
+
+      // Teams Incoming Webhook & Power Automate Workflows 호환 페이로드
+      const bodyLines = [
+        `**${titleText}**`,
+        ...facts.map(f => `- **${f.name}:** ${f.value}`),
+        `👉 [실시간 안돈 현황판 바로가기](${appUrl})`
+      ];
+
+      const payload = {
+        text: bodyLines.join('\n\n'),
+        title: titleText,
+        themeColor: themeColor,
+        sections: [
+          {
+            activityTitle: titleText,
+            facts: facts,
+            markdown: true
+          }
+        ],
+        potentialAction: [
+          {
+            '@type': 'OpenUri',
+            name: '실시간 현황판 열기',
+            targets: [{ os: 'default', uri: appUrl }]
+          }
+        ]
+      };
+
+      try {
+        await fetch(targetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.error('Teams 웹훅 발송 오류:', err);
+      }
+    }
+
+    async function testTeamsWebhook() {
+      readTeamsFormToState();
+      const targetUrl = (teamsConfig.defaultUrl || Object.values(teamsConfig.byType || {}).find(u => u && u.trim()) || '').trim();
+      if (!targetUrl) {
+        showToast('먼저 Teams 웹훅 URL을 1개 이상 입력해 주세요.');
+        return;
+      }
+
+      const appUrl = window.location.origin + window.location.pathname + '?tab=board';
+      const testPayload = {
+        text: `🔔 **[스마트 모바일 안돈 연동 테스트]**\n\n- **상태:** 정상 연결되었습니다.\n- **테스트 시각:** ${formatDateTime(Date.now())}\n\n👉 [실시간 안돈 현황판 바로가기](${appUrl})`,
+        title: '스마트 모바일 안돈 Teams 연동 테스트',
+        themeColor: '2563EB'
+      };
+
+      try {
+        await fetch(targetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(testPayload)
+        });
+        showToast('📨 Teams 테스트 메시지를 발송했습니다. 채널을 확인하세요!');
+      } catch (err) {
+        console.error(err);
+        showToast('Teams 발송 중 오류가 발생했습니다. URL을 확인하세요.');
+      }
+    }
+
+    function readTeamsFormToState() {
+      teamsConfig = {
+        enabled: document.getElementById('teamsEnabledCheckbox').checked,
+        defaultUrl: document.getElementById('teamsUrlDefault').value.trim(),
+        byType: {
+          equipment: document.getElementById('teamsUrl_equipment').value.trim(),
+          material: document.getElementById('teamsUrl_material').value.trim(),
+          quality: document.getElementById('teamsUrl_quality').value.trim(),
+          safety: document.getElementById('teamsUrl_safety').value.trim()
+        },
+        notifyOnComplete: document.getElementById('teamsNotifyCompleteCheckbox').checked
+      };
+    }
+
+    function populateTeamsForm() {
+      document.getElementById('teamsEnabledCheckbox').checked = Boolean(teamsConfig.enabled);
+      document.getElementById('teamsUrlDefault').value = teamsConfig.defaultUrl || '';
+      document.getElementById('teamsUrl_equipment').value = teamsConfig.byType?.equipment || '';
+      document.getElementById('teamsUrl_material').value = teamsConfig.byType?.material || '';
+      document.getElementById('teamsUrl_quality').value = teamsConfig.byType?.quality || '';
+      document.getElementById('teamsUrl_safety').value = teamsConfig.byType?.safety || '';
+      document.getElementById('teamsNotifyCompleteCheckbox').checked = teamsConfig.notifyOnComplete !== false;
+    }
+
+    function saveTeamsSettings() {
+      readTeamsFormToState();
+      if (isFirebaseMode) {
+        db.collection('andon_config').doc('teams').set(teamsConfig).then(() => {
+          updateTeamsBadge();
+          showToast('✅ Teams 연동 설정이 DB에 저장되었습니다.');
+        }).catch((err) => {
+          console.error(err);
+          showToast('저장 실패 (Firebase 보안 규칙 확인)');
+        });
+      } else {
+        localStorage.setItem(LOCAL_TEAMS_KEY, JSON.stringify(teamsConfig));
+        updateTeamsBadge();
+        showToast('✅ Teams 연동 설정이 저장되었습니다.');
       }
     }
 
@@ -898,6 +1151,22 @@ service cloud.firestore {
         console.error('태그 설정 구독 오류:', err);
       });
 
+      db.collection('andon_config').doc('teams').onSnapshot((doc) => {
+        if (doc.exists) {
+          const data = doc.data();
+          teamsConfig = {
+            ...JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG)),
+            ...data,
+            byType: { ...DEFAULT_TEAMS_CONFIG.byType, ...(data.byType || {}) }
+          };
+        } else {
+          teamsConfig = JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
+        }
+        updateTeamsBadge();
+      }, (err) => {
+        console.error('Teams 설정 구독 오류:', err);
+      });
+
       db.collection('andon_calls').orderBy('createdAt', 'desc').limit(500).onSnapshot((snapshot) => {
         const nextCalls = [];
         snapshot.forEach((doc) => {
@@ -919,13 +1188,12 @@ service cloud.firestore {
       });
     }
 
-    // 신규 대기 호출 감지 -> 즉시 알람 + 일시정지 해제
     function checkNewWaitingAlerts(nextCalls) {
       const nextWaitingIds = new Set(nextCalls.filter(c => c.status === 'waiting').map(c => c.id));
       if (initialLoadDone) {
         const newlyAddedCalls = nextCalls.filter(c => c.status === 'waiting' && !knownWaitingIds.has(c.id));
         if (newlyAddedCalls.length > 0) {
-          waitingAlarmMuted = false; // 새 호출이 들어오면 일시정지 자동 해제
+          waitingAlarmMuted = false;
           triggerWaitingAlarm(newlyAddedCalls, true);
         }
       }
@@ -933,7 +1201,6 @@ service cloud.firestore {
       initialLoadDone = true;
     }
 
-    // 대기중 호출 경고 알람 실행 (비프음 + 한글 음성 + 진동 + 토스트)
     function triggerWaitingAlarm(waitingList, isInitial = false) {
       if (!waitingList || waitingList.length === 0) return;
 
@@ -958,7 +1225,6 @@ service cloud.firestore {
       showToast(`🚨 [미접수 경고] ${first.line} · ${first.typeLabel}${suffix} 접수 대기중!`);
     }
 
-    // 접수될 때까지 반복 알람 루프 & 상단 경고 배너 업데이트
     function startAlarmRepeatLoop() {
       if (alarmRepeatTimer) clearInterval(alarmRepeatTimer);
       if (alarmRepeatSeconds <= 0) return;
@@ -1062,6 +1328,16 @@ service cloud.firestore {
         tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
       }
       try {
+        const savedTeams = JSON.parse(localStorage.getItem(LOCAL_TEAMS_KEY));
+        if (savedTeams) {
+          teamsConfig = {
+            ...JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG)),
+            ...savedTeams,
+            byType: { ...DEFAULT_TEAMS_CONFIG.byType, ...(savedTeams.byType || {}) }
+          };
+        }
+      } catch {}
+      try {
         const savedCalls = JSON.parse(localStorage.getItem(LOCAL_CALLS_KEY));
         calls = Array.isArray(savedCalls) ? savedCalls : [];
       } catch {
@@ -1152,7 +1428,6 @@ service cloud.firestore {
       showToast(soundEnabled ? '알림음 및 음성 안내가 켜졌습니다.' : '알림음 및 음성 안내가 꺼졌습니다.');
     }
 
-    // 탭 전환
     function switchTab(tab) {
       currentTab = tab;
       ['call', 'board', 'stats'].forEach((t) => {
@@ -1187,6 +1462,7 @@ service cloud.firestore {
       renderTagManager();
       updateNavBadge();
       updateUrgentBanner();
+      updateTeamsBadge();
     }
 
     function updateNavBadge() {
@@ -1204,7 +1480,6 @@ service cloud.firestore {
       });
     }
 
-    // 탭 1: 라인/공정 셀렉터
     function renderLineSelectors() {
       const lineSel = document.getElementById('callLineSelect');
       const prevLine = lineSel.value;
@@ -1267,7 +1542,7 @@ service cloud.firestore {
       renderSymptomTags();
     }
 
-    // 안돈 호출 발신
+    // 안돈 호출 발신 (+ Teams 담당 채널 자동 알림)
     function submitAndonCall() {
       const line = document.getElementById('callLineSelect').value;
       const process = document.getElementById('callProcessSelect').value;
@@ -1301,6 +1576,9 @@ service cloud.firestore {
 
       playBeep('confirm');
       if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+
+      // Teams 웹훅 발송 (비동기)
+      sendTeamsNotification(newCall, 'new');
 
       if (isFirebaseMode) {
         db.collection('andon_calls').add(newCall).then(() => {
@@ -1769,15 +2047,21 @@ service cloud.firestore {
         return;
       }
 
+      const targetCall = calls.find(c => c.id === actionTargetId);
+      const completedTs = Date.now();
       const updateData = actionTargetMode === 'accept'
-        ? { status: 'in_progress', responder, acceptedAt: Date.now() }
+        ? { status: 'in_progress', responder, acceptedAt: completedTs }
         : {
             status: 'completed',
             responder,
             actionNote,
             actionPhoto: pendingActionPhoto || '',
-            completedAt: Date.now()
+            completedAt: completedTs
           };
+
+      if (actionTargetMode === 'complete' && targetCall) {
+        sendTeamsNotification({ ...targetCall, ...updateData }, 'completed');
+      }
 
       if (isFirebaseMode) {
         db.collection('andon_calls').doc(actionTargetId).update(updateData).then(() => {
@@ -1961,7 +2245,6 @@ service cloud.firestore {
           views: [{ state: 'frozen', ySplit: 3 }]
         });
 
-        // 컬럼 정의 (발생 사진: G열=index 6, 조치 후 사진: K열=index 10)
         ws.columns = [
           { key: 'no', width: 6 },
           { key: 'createdAt', width: 18 },
@@ -1978,7 +2261,6 @@ service cloud.firestore {
           { key: 'duration', width: 13 }
         ];
 
-        // 1행: 타이틀
         ws.mergeCells('A1:M1');
         const titleCell = ws.getCell('A1');
         titleCell.value = '스마트 모바일 안돈(Andon) 조치 이력 리포트';
@@ -1987,7 +2269,6 @@ service cloud.firestore {
         titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
         ws.getRow(1).height = 32;
 
-        // 2행: 조회 조건 요약
         ws.mergeCells('A2:M2');
         const metaCell = ws.getCell('A2');
         metaCell.value = `조회 기간: ${periodText}   |   총 건수: ${exportList.length}건   |   출력일시: ${formatDateTime(Date.now())}`;
@@ -1996,7 +2277,6 @@ service cloud.firestore {
         metaCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
         ws.getRow(2).height = 22;
 
-        // 3행: 테이블 헤더
         const headerTexts = [
           'No', '발생일시', '라인 / 공정', '호출유형', '증상 및 상세내용',
           '호출자', '발생 시 사진', '상태', '담당자', '조치내용',
@@ -2017,7 +2297,6 @@ service cloud.firestore {
           };
         });
 
-        // 데이터 행 및 이미지 삽입
         exportList.forEach((c, idx) => {
           const rowNumber = idx + 4;
           const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
@@ -2043,7 +2322,6 @@ service cloud.firestore {
             durMin
           ];
 
-          // 사진이 있는 행은 높이를 95pt(약 126px)로 설정
           row.height = hasAnyPhoto ? 95 : 32;
 
           row.eachCell((cell, colNum) => {
@@ -2071,7 +2349,6 @@ service cloud.firestore {
             };
           });
 
-          // 발생 시 사진 삽입 (G열 = 0-based col 6)
           if (c.callPhoto && c.callPhoto.startsWith('data:image/')) {
             try {
               const ext = c.callPhoto.includes('image/png') ? 'png' : 'jpeg';
@@ -2085,7 +2362,6 @@ service cloud.firestore {
             }
           }
 
-          // 조치 후 사진 삽입 (K열 = 0-based col 10)
           if (c.actionPhoto && c.actionPhoto.startsWith('data:image/')) {
             try {
               const ext = c.actionPhoto.includes('image/png') ? 'png' : 'jpeg';
@@ -2167,10 +2443,11 @@ service cloud.firestore {
       showToast(`CSV 다운로드 완료 (${exportList.length}건)`);
     }
 
-    // 설정 모달
+    // 설정 모달 (라인/공정 & 태그·알람 & Teams 연동)
     function openSettingsModal(tab = 'lines') {
       renderLineManager();
       renderTagManager();
+      populateTeamsForm();
       document.getElementById('alarmRepeatSelect').value = String(alarmRepeatSeconds);
       switchSettingsTab(tab);
       document.getElementById('settingsModal').classList.remove('hidden');
@@ -2181,15 +2458,17 @@ service cloud.firestore {
     }
 
     function switchSettingsTab(tab) {
-      const isLines = tab === 'lines';
-      document.getElementById('settingsPanelLines').classList.toggle('hidden', !isLines);
-      document.getElementById('settingsPanelTags').classList.toggle('hidden', isLines);
-      document.getElementById('settingsTabLines').className = isLines
-        ? 'py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40'
-        : 'py-2.5 text-slate-500 border-b-2 border-transparent';
-      document.getElementById('settingsTabTags').className = !isLines
-        ? 'py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40'
-        : 'py-2.5 text-slate-500 border-b-2 border-transparent';
+      document.getElementById('settingsPanelLines').classList.toggle('hidden', tab !== 'lines');
+      document.getElementById('settingsPanelTags').classList.toggle('hidden', tab !== 'tags');
+      document.getElementById('settingsPanelTeams').classList.toggle('hidden', tab !== 'teams');
+
+      ['lines', 'tags', 'teams'].forEach((t) => {
+        const btn = document.getElementById(`settingsTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        if (!btn) return;
+        btn.className = (t === tab)
+          ? 'py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40'
+          : 'py-2.5 text-slate-500 border-b-2 border-transparent';
+      });
     }
 
     function renderLineManager() {
