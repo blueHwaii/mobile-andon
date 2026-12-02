@@ -662,7 +662,7 @@ service cloud.firestore {
     // [여기만 수정하세요] 본인의 Firebase 설정값을 아래에 붙여넣으세요.
     // 비워두면 오류 없이 '로컬 데모 모드(브라우저 저장)'로 자동 실행됩니다.
     // =========================================================================
-   const firebaseConfig = {
+    const firebaseConfig = {
       apiKey: "AIzaSyD-xxxxxxxxxxxxxxxxxxxx",
       authDomain: "m-andon.firebaseapp.com",
       projectId: "m-andon",
@@ -768,58 +768,73 @@ service cloud.firestore {
     const LOCAL_TAGS_KEY = 'mobile_andon_tags_v2';
     const LOCAL_TEAMS_KEY = 'mobile_andon_teams_v1';
 
-    // 초기화
+    // 초기화 (안전 가드 포함)
     function init() {
-      initFirebaseOrLocal();
-      renderCallTypes();
-      renderSymptomTags();
-      updatePresetButtonsUI();
-      updateHeaderClock();
-      startAlarmRepeatLoop();
-
-      const params = new URLSearchParams(window.location.search);
-      const urlLine = params.get('line');
-      const urlTab = params.get('tab');
-
-      if (urlTab && ['call', 'board', 'stats'].includes(urlTab)) {
-        switchTab(urlTab);
-      } else if (!urlLine && window.innerWidth >= 1024) {
-        switchTab('board');
-      }
-
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.getVoices();
-        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-      }
-
-      const unlockAudioOnce = () => {
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) {
-            const ctx = new AudioCtx();
-            if (ctx.state === 'suspended') ctx.resume();
-          }
-        } catch (e) {}
-        document.removeEventListener('touchstart', unlockAudioOnce);
-        document.removeEventListener('click', unlockAudioOnce);
-      };
-      document.addEventListener('touchstart', unlockAudioOnce, { once: true });
-      document.addEventListener('click', unlockAudioOnce, { once: true });
-
-      if (urlLine) {
-        setTimeout(() => {
-          const sel = document.getElementById('callLineSelect');
-          if ([...sel.options].some(o => o.value === urlLine)) {
-            sel.value = urlLine;
-            onCallLineChange();
-          }
-        }, 400);
-      }
-
-      setInterval(() => {
-        updateTimers();
+      try {
+        renderCallTypes();
+        renderSymptomTags();
+        updatePresetButtonsUI();
         updateHeaderClock();
-      }, 1000);
+        startAlarmRepeatLoop();
+
+        const params = new URLSearchParams(window.location.search);
+        const urlLine = params.get('line');
+        const urlTab = params.get('tab');
+
+        if (urlTab && ['call', 'board', 'stats'].includes(urlTab)) {
+          switchTab(urlTab);
+        } else if (!urlLine && window.innerWidth >= 1024) {
+          switchTab('board');
+        }
+
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.getVoices();
+          window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+
+        const unlockAudioOnce = () => {
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              const ctx = new AudioCtx();
+              if (ctx.state === 'suspended') ctx.resume();
+            }
+          } catch (e) {}
+          document.removeEventListener('touchstart', unlockAudioOnce);
+          document.removeEventListener('click', unlockAudioOnce);
+        };
+        document.addEventListener('touchstart', unlockAudioOnce, { once: true });
+        document.addEventListener('click', unlockAudioOnce, { once: true });
+
+        if (urlLine) {
+          setTimeout(() => {
+            const sel = document.getElementById('callLineSelect');
+            if (sel && [...sel.options].some(o => o.value === urlLine)) {
+              sel.value = urlLine;
+              onCallLineChange();
+            }
+          }, 400);
+        }
+
+        setInterval(() => {
+          try {
+            updateTimers();
+            updateHeaderClock();
+          } catch (e) {}
+        }, 1000);
+      } catch (e) {
+        console.error('UI 초기화 오류:', e);
+      }
+
+      try {
+        initFirebaseOrLocal();
+      } catch (e) {
+        console.error('DB 초기화 오류, 로컬 모드로 폴백:', e);
+        isFirebaseMode = false;
+        updateDbBadge(false);
+        loadLocalData();
+        renderAll();
+      }
     }
 
     function updateHeaderClock() {
@@ -2706,6 +2721,9 @@ service cloud.firestore {
       toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
+    window.addEventListener('error', function(ev) {
+      console.error('스크립트 오류:', ev.message || ev.error);
+    });
     window.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
