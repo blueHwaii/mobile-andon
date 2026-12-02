@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>스마트 모바일 안돈 (Mobile & PC Andon)</title>
+  <title>스마트 모바일 안돈 (4개 공장 통합·별도 운영)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; }
@@ -37,8 +37,8 @@
   <!-- 상단 헤더 -->
   <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-lg border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
-      <!-- 좌측 로고 & 상태 -->
-      <div class="flex items-center gap-3 min-w-0">
+      <!-- 좌측 로고 & 공장 선택기 & 상태 -->
+      <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shrink-0 shadow-md shadow-red-600/30">
           <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
@@ -46,7 +46,18 @@
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base lg:text-lg font-extrabold tracking-tight truncate">스마트 모바일 안돈</h1>
+            <h1 class="text-base lg:text-lg font-extrabold tracking-tight truncate">스마트 안돈</h1>
+
+            <!-- 4개 공장 선택 드롭다운 (화성/울산/서산/전주 독립 운영) -->
+            <div class="relative inline-flex items-center">
+              <select id="plantSelect" onchange="onPlantChange()" title="운영할 공장 선택 (공장별 데이터·라인·Teams 독립 운영)" class="rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold px-2.5 py-1 pr-6 border border-blue-400/50 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-pointer shadow-xs">
+                <option value="화성공장">🏭 화성공장</option>
+                <option value="울산공장">🏭 울산공장</option>
+                <option value="서산공장">🏭 서산공장</option>
+                <option value="전주공장">🏭 전주공장</option>
+              </select>
+            </div>
+
             <button id="dbStatusBadge" onclick="openFirebaseGuide()" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition shrink-0">
               <span id="dbStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
               <span id="dbStatusText">로컬 데모 모드</span>
@@ -128,11 +139,20 @@
   <!-- 메인 콘텐츠 -->
   <main class="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-6 pt-5 pb-24 md:pb-10">
 
+    <!-- 현재 운영 공장 표시 띠 (모바일/PC 공통) -->
+    <div class="mb-4 flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white/80 pc-card border border-slate-200/80 text-xs shadow-2xs">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white font-extrabold text-[11px]" id="activePlantBadge">화성공장</span>
+        <span class="pc-subtext text-slate-600 font-medium">선택된 공장의 호출·이력·라인·Teams 설정만 별도로 운영됩니다.</span>
+      </div>
+      <span class="hidden sm:inline text-[11px] pc-subtext text-slate-400">공장별 전용 링크: <code id="plantLinkHint" class="font-mono">?plant=화성공장</code></span>
+    </div>
+
     <!-- 탭 1: 안돈 호출 (작업자용) -->
     <section id="tab-call" class="max-w-xl mx-auto space-y-4">
       <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold">1. 발생 위치 선택</h2>
+          <h2 class="text-sm font-bold">1. 발생 위치 선택 (<span id="callPlantLabel" class="text-blue-600">화성공장</span>)</h2>
           <button onclick="openSettingsModal('lines')" class="text-xs font-semibold text-blue-600 hover:underline">+ 라인/공정 편집</button>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -185,7 +205,7 @@
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
         </svg>
-        안돈 호출 발신
+        <span id="submitCallBtnText">화성공장 안돈 호출 발신</span>
       </button>
     </section>
 
@@ -235,7 +255,7 @@
           <div class="flex items-center justify-between px-1">
             <h2 class="text-sm font-extrabold flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
-              <span>실시간 발생 현황</span>
+              <span><span id="boardPlantTitle">화성공장</span> 실시간 발생 현황</span>
             </h2>
             <span class="text-[11px] pc-subtext text-slate-400">사진 클릭 시 원본 확대</span>
           </div>
@@ -261,7 +281,7 @@
     <section id="tab-stats" class="hidden max-w-5xl mx-auto space-y-4">
       <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold">조회 기간 설정</h3>
+          <h3 class="text-sm font-bold"><span id="statsPlantTitle" class="text-blue-600">화성공장</span> 조회 기간 설정</h3>
           <span id="periodSummaryLabel" class="text-xs font-bold text-blue-600">전체 기간</span>
         </div>
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -427,7 +447,7 @@
   <div id="manualAddModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
     <div class="bg-white text-slate-900 w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800">이력 수동 추가 (DB 등록)</h3>
+        <h3 class="text-base font-extrabold text-slate-800"><span id="manualPlantLabel">화성공장</span> 이력 수동 추가</h3>
         <button onclick="closeManualAddModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-3 flex-1 text-xs">
@@ -500,7 +520,7 @@
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
     <div class="bg-white text-slate-900 w-full max-w-lg max-h-[88vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800">기준정보 · 알람 · Teams 연동</h3>
+        <h3 class="text-base font-extrabold text-slate-800"><span id="settingsPlantLabel" class="text-blue-600">화성공장</span> 기준정보 · 알람 · Teams</h3>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
       <div class="grid grid-cols-3 border-b border-slate-200 text-xs font-bold">
@@ -536,25 +556,25 @@
           <div id="tagManagerList" class="space-y-3"></div>
         </div>
 
-        <!-- 서브탭 3: Microsoft Teams 웹훅 연동 -->
+        <!-- 서브탭 3: Microsoft Teams 웹훅 연동 (공장별 독립 저장) -->
         <div id="settingsPanelTeams" class="hidden space-y-3.5 text-xs">
           <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-extrabold text-indigo-900 text-sm">Microsoft Teams 자동 알림</span>
+              <span class="font-extrabold text-indigo-900 text-sm"><span id="teamsPlantLabel">화성공장</span> Teams 자동 알림</span>
               <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-indigo-700">
                 <input id="teamsEnabledCheckbox" type="checkbox" class="w-4 h-4 rounded accent-indigo-600" />
                 <span>연동 사용</span>
               </label>
             </div>
             <p class="text-[11px] text-indigo-800 leading-relaxed">
-              호출 유형별 담당 팀즈 채널(또는 Power Automate Workflows) 웹훅 URL을 입력하면, 이상 발생 시 해당 담당 채널로 즉시 푸시 알림이 발송됩니다.
+              현재 선택된 공장(<strong id="teamsPlantDesc">화성공장</strong>) 전용 Teams 웹훅 URL을 설정합니다. 다른 공장(울산/서산/전주)은 각 공장을 선택한 뒤 별도로 설정할 수 있습니다.
             </p>
           </div>
 
           <div class="space-y-2.5">
             <div>
               <label class="block font-bold text-slate-700 mb-1">공통(기본) Teams 웹훅 URL</label>
-              <input id="teamsUrlDefault" type="url" placeholder="https://...webhook.office.com/... 또는 Power Automate URL" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="teamsUrlDefault" type="url" placeholder="https://... 또는 Power Automate 웹훅 URL" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               <p class="text-[10px] text-slate-400 mt-0.5">* 유형별 전용 URL이 비어 있을 때 이 주소로 발송됩니다.</p>
             </div>
 
@@ -573,12 +593,12 @@
 
               <div>
                 <label class="block font-bold text-purple-700 mb-1">🔍 품질 이상 (예: 품질관리팀 채널)</label>
-                <input id="teamsUrl_quality" type="url" placeholder="품질팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-purple-500" />
+                <input id="teamsUrl_quality" type="url" placeholder="품질팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500" />
               </div>
 
               <div>
                 <label class="block font-bold text-rose-700 mb-1">🚨 안전 / 긴급 (예: 안전환경/관리자 채널)</label>
-                <input id="teamsUrl_safety" type="url" placeholder="안전관리자 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-rose-500" />
+                <input id="teamsUrl_safety" type="url" placeholder="안전관리자 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
               </div>
             </div>
 
@@ -596,19 +616,10 @@
               💾 Teams 설정 저장
             </button>
           </div>
-
-          <details class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">
-            <summary class="font-bold text-slate-800 cursor-pointer">Teams 웹훅 URL 발급 방법 보기</summary>
-            <ol class="list-decimal pl-4 mt-2 space-y-1 leading-relaxed">
-              <li>MS Teams에서 알림을 받을 팀 채널 우측 <strong>점 3개(···) → 워크플로(Workflows)</strong>(또는 커넥터)를 클릭합니다.</li>
-              <li><strong>'웹후크 요청이 수신될 때 채널에 게시(Post to a channel when a webhook request is received)'</strong> 템플릿을 선택합니다.</li>
-              <li>팀과 채널을 지정하고 <strong>워크플로 추가</strong>를 누르면 생성되는 <strong>HTTP POST URL</strong>을 복사해 위 입력란에 붙여넣으세요.</li>
-            </ol>
-          </details>
         </div>
       </div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-        <span>* 설정은 DB에 저장되어 모든 기기에 공유됩니다.</span>
+        <span>* 공장별 설정은 독립적으로 저장·공유됩니다.</span>
         <button onclick="testVoiceAlert()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold hover:bg-slate-700">🔊 음성 테스트</button>
       </div>
     </div>
@@ -670,7 +681,10 @@ service cloud.firestore {
       messagingSenderId: "123456789012",
       appId: "1:123456789012:web:abcdef123456"
     };
+
     // =========================================================================
+
+    const PLANTS = ['화성공장', '울산공장', '서산공장', '전주공장'];
 
     const CALL_TYPES = [
       {
@@ -714,12 +728,26 @@ service cloud.firestore {
       safety: ['안전 사고/위험', '누유/바닥 미끄럼', '비상 정지', '화재/연기', '긴급 지원 요청']
     };
 
-    const DEFAULT_LINES = [
-      { name: 'FEM 라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)', '4공정 (출하)'] },
-      { name: 'PEM 라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)'] },
-      { name: 'AAF 라인', processes: ['1공정 (조립)', '2공정 (기능검사)', '3공정 (포장)'] },
-      { name: '캐리어 라인', processes: ['사출 공정', '후가공', '최종 검사'] }
-    ];
+    const DEFAULT_LINES_BY_PLANT = {
+      '화성공장': [
+        { name: 'FEM 라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)', '4공정 (출하)'] },
+        { name: 'PEM 라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)'] },
+        { name: 'AAF 라인', processes: ['1공정 (조립)', '2공정 (기능검사)', '3공정 (포장)'] },
+        { name: '캐리어 라인', processes: ['사출 공정', '후가공', '최종 검사'] }
+      ],
+      '울산공장': [
+        { name: '울산 1라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)'] },
+        { name: '울산 2라인', processes: ['1공정 (조립)', '2공정 (검사)', '3공정 (출하)'] }
+      ],
+      '서산공장': [
+        { name: '서산 1라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)'] },
+        { name: '서산 2라인', processes: ['1공정 (조립)', '2공정 (검사)', '3공정 (출하)'] }
+      ],
+      '전주공장': [
+        { name: '전주 1라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)'] },
+        { name: '전주 2라인', processes: ['1공정 (조립)', '2공정 (검사)', '3공정 (출하)'] }
+      ]
+    };
 
     const DEFAULT_TEAMS_CONFIG = {
       enabled: false,
@@ -736,6 +764,7 @@ service cloud.firestore {
     // 상태 변수
     let db = null;
     let isFirebaseMode = false;
+    let currentPlant = '화성공장';
     let linesConfig = [];
     let tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
     let teamsConfig = JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
@@ -753,6 +782,12 @@ service cloud.firestore {
     let knownWaitingIds = new Set();
     let initialLoadDone = false;
 
+    // Firestore 구독 해제 핸들 (공장 전환 시 재구독용)
+    let unsubscribeCallsFn = null;
+    let unsubscribeLinesFn = null;
+    let unsubscribeTeamsFn = null;
+    let unsubscribeTagsFn = null;
+
     // 반복 경고 알람 상태 변수
     let alarmRepeatSeconds = 15;
     let alarmRepeatTimer = null;
@@ -762,13 +797,67 @@ service cloud.firestore {
     let pendingCallPhoto = '';
     let pendingActionPhoto = '';
 
-    const LOCAL_CALLS_KEY = 'mobile_andon_calls_v2';
-    const LOCAL_LINES_KEY = 'mobile_andon_lines_v2';
-    const LOCAL_TAGS_KEY = 'mobile_andon_tags_v2';
-    const LOCAL_TEAMS_KEY = 'mobile_andon_teams_v1';
+    const SELECTED_PLANT_KEY = 'mobile_andon_selected_plant_v1';
 
-    // 초기화 (안전 가드 포함)
+    function plantSlug(plantName) {
+      const map = {
+        '화성공장': 'hwaseong',
+        '울산공장': 'ulsan',
+        '서산공장': 'seosan',
+        '전주공장': 'jeonju'
+      };
+      return map[plantName] || encodeURIComponent(plantName);
+    }
+
+    function localCallsKey(plantName) {
+      return `mobile_andon_calls_${plantSlug(plantName)}_v1`;
+    }
+
+    function localLinesKey(plantName) {
+      return `mobile_andon_lines_${plantSlug(plantName)}_v1`;
+    }
+
+    function localTeamsKey(plantName) {
+      return `mobile_andon_teams_${plantSlug(plantName)}_v1`;
+    }
+
+    function localTagsKey() {
+      return 'mobile_andon_tags_v2';
+    }
+
+    function firestoreCallsDoc() {
+      return db.collection('andon_calls').doc(`plant_${plantSlug(currentPlant)}`).collection('items');
+    }
+
+    function firestoreLinesDoc() {
+      return db.collection('andon_config').doc(`lines_${plantSlug(currentPlant)}`);
+    }
+
+    function firestoreTeamsDoc() {
+      return db.collection('andon_config').doc(`teams_${plantSlug(currentPlant)}`);
+    }
+
+    function firestoreTagsDoc() {
+      return db.collection('andon_config').doc('tags');
+    }
+
+    // 초기화
     function init() {
+      const params = new URLSearchParams(window.location.search);
+      const urlPlant = params.get('plant');
+      const savedPlant = localStorage.getItem(SELECTED_PLANT_KEY);
+
+      if (urlPlant && PLANTS.includes(urlPlant)) {
+        currentPlant = urlPlant;
+      } else if (savedPlant && PLANTS.includes(savedPlant)) {
+        currentPlant = savedPlant;
+      } else {
+        currentPlant = '화성공장';
+      }
+
+      document.getElementById('plantSelect').value = currentPlant;
+      syncPlantLabels();
+
       try {
         renderCallTypes();
         renderSymptomTags();
@@ -776,13 +865,10 @@ service cloud.firestore {
         updateHeaderClock();
         startAlarmRepeatLoop();
 
-        const params = new URLSearchParams(window.location.search);
-        const urlLine = params.get('line');
         const urlTab = params.get('tab');
-
         if (urlTab && ['call', 'board', 'stats'].includes(urlTab)) {
           switchTab(urlTab);
-        } else if (!urlLine && window.innerWidth >= 1024) {
+        } else if (window.innerWidth >= 1024) {
           switchTab('board');
         }
 
@@ -805,16 +891,6 @@ service cloud.firestore {
         document.addEventListener('touchstart', unlockAudioOnce, { once: true });
         document.addEventListener('click', unlockAudioOnce, { once: true });
 
-        if (urlLine) {
-          setTimeout(() => {
-            const sel = document.getElementById('callLineSelect');
-            if (sel && [...sel.options].some(o => o.value === urlLine)) {
-              sel.value = urlLine;
-              onCallLineChange();
-            }
-          }, 400);
-        }
-
         setInterval(() => {
           try {
             updateTimers();
@@ -831,9 +907,62 @@ service cloud.firestore {
         console.error('DB 초기화 오류, 로컬 모드로 폴백:', e);
         isFirebaseMode = false;
         updateDbBadge(false);
-        loadLocalData();
+        loadPlantData();
         renderAll();
       }
+    }
+
+    function syncPlantLabels() {
+      const badge = document.getElementById('activePlantBadge');
+      if (badge) badge.textContent = currentPlant;
+
+      const callLabel = document.getElementById('callPlantLabel');
+      if (callLabel) callLabel.textContent = currentPlant;
+
+      const submitBtnText = document.getElementById('submitCallBtnText');
+      if (submitBtnText) submitBtnText.textContent = `${currentPlant} 안돈 호출 발신`;
+
+      const boardTitle = document.getElementById('boardPlantTitle');
+      if (boardTitle) boardTitle.textContent = currentPlant;
+
+      const statsTitle = document.getElementById('statsPlantTitle');
+      if (statsTitle) statsTitle.textContent = currentPlant;
+
+      const manualLabel = document.getElementById('manualPlantLabel');
+      if (manualLabel) manualLabel.textContent = currentPlant;
+
+      const settingsLabel = document.getElementById('settingsPlantLabel');
+      if (settingsLabel) settingsLabel.textContent = currentPlant;
+
+      const teamsLabel = document.getElementById('teamsPlantLabel');
+      if (teamsLabel) teamsLabel.textContent = currentPlant;
+
+      const teamsDesc = document.getElementById('teamsPlantDesc');
+      if (teamsDesc) teamsDesc.textContent = currentPlant;
+
+      const linkHint = document.getElementById('plantLinkHint');
+      if (linkHint) linkHint.textContent = `?plant=${currentPlant}`;
+    }
+
+    function onPlantChange() {
+      const nextPlant = document.getElementById('plantSelect').value;
+      if (!PLANTS.includes(nextPlant) || nextPlant === currentPlant) return;
+
+      currentPlant = nextPlant;
+      localStorage.setItem(SELECTED_PLANT_KEY, currentPlant);
+      boardLineFilter = 'ALL';
+      boardTypeFilter = 'ALL';
+      initialLoadDone = false;
+      knownWaitingIds = new Set();
+      syncPlantLabels();
+
+      if (isFirebaseMode) {
+        subscribePlantFirebase();
+      } else {
+        loadPlantData();
+        renderAll();
+      }
+      showToast(`🏭 '${currentPlant}' 화면으로 전환되었습니다.`);
     }
 
     function updateHeaderClock() {
@@ -842,7 +971,7 @@ service cloud.firestore {
       const now = new Date();
       const days = ['일', '월', '화', '수', '목', '금', '토'];
       const pad = n => String(n).padStart(2, '0');
-      el.textContent = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} (${days[now.getDay()]}) ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      el.textContent = `[${currentPlant}] ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} (${days[now.getDay()]}) ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     }
 
     function toggleDarkTheme() {
@@ -863,7 +992,7 @@ service cloud.firestore {
           db = firebase.firestore();
           isFirebaseMode = true;
           updateDbBadge(true);
-          subscribeFirebase();
+          subscribePlantFirebase();
           return;
         } catch (err) {
           console.error('Firebase 초기화 실패, 로컬 모드로 전환:', err);
@@ -871,7 +1000,7 @@ service cloud.firestore {
       }
       isFirebaseMode = false;
       updateDbBadge(false);
-      loadLocalData();
+      loadPlantData();
       renderAll();
     }
 
@@ -902,7 +1031,7 @@ service cloud.firestore {
       if (teamsConfig.enabled && hasAnyUrl) {
         badge.className = 'hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 hover:bg-indigo-500/30 transition shrink-0';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-indigo-400';
-        text.textContent = 'Teams 알림 ON';
+        text.textContent = `${currentPlant} Teams ON`;
       } else {
         badge.className = 'hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 transition shrink-0';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
@@ -945,7 +1074,7 @@ service cloud.firestore {
         actions: [
           {
             type: 'Action.OpenUrl',
-            title: '실시간 현황판 열기',
+            title: `${currentPlant} 현황판 열기`,
             url: appUrl
           }
         ]
@@ -972,7 +1101,7 @@ service cloud.firestore {
       const targetUrl = typeUrl || (teamsConfig.defaultUrl || '').trim();
       if (!targetUrl) return;
 
-      const appUrl = window.location.origin + window.location.pathname + '?tab=board';
+      const appUrl = window.location.origin + window.location.pathname + `?plant=${encodeURIComponent(currentPlant)}&tab=board`;
       const symptomsStr = (callData.symptoms && callData.symptoms.length > 0)
         ? callData.symptoms.map(s => '#' + s).join(', ')
         : '없음';
@@ -982,10 +1111,10 @@ service cloud.firestore {
       let facts = [];
 
       if (eventType === 'new') {
-        titleText = `🚨 [안돈 호출 발생] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
+        titleText = `🚨 [${currentPlant} 안돈 발생] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
         cardColor = callData.typeId === 'material' ? 'Warning' : callData.typeId === 'quality' ? 'Accent' : 'Attention';
         facts = [
-          { name: '발생 위치', value: `${callData.line} / ${callData.process}` },
+          { name: '공장 / 위치', value: `${currentPlant} · ${callData.line} / ${callData.process}` },
           { name: '호출 유형', value: callData.typeLabel },
           { name: '증상 태그', value: symptomsStr },
           { name: '상세 내용', value: callData.memo || '-' },
@@ -994,10 +1123,10 @@ service cloud.firestore {
         ];
       } else {
         const dur = callData.completedAt ? formatDurationMin(callData.completedAt - callData.createdAt) : '-';
-        titleText = `✅ [안돈 조치 완료] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
+        titleText = `✅ [${currentPlant} 조치 완료] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
         cardColor = 'Good';
         facts = [
-          { name: '조치 위치', value: `${callData.line} / ${callData.process}` },
+          { name: '공장 / 위치', value: `${currentPlant} · ${callData.line} / ${callData.process}` },
           { name: '담당자', value: callData.responder || '-' },
           { name: '조치 내용', value: callData.actionNote || '-' },
           { name: '소요 시간', value: `${dur} (${formatTime(callData.createdAt)} → ${formatTime(callData.completedAt)})` }
@@ -1026,16 +1155,17 @@ service cloud.firestore {
         return;
       }
 
-      const appUrl = window.location.origin + window.location.pathname + '?tab=board';
+      const appUrl = window.location.origin + window.location.pathname + `?plant=${encodeURIComponent(currentPlant)}&tab=board`;
       const testPayload = buildAdaptiveCardPayload(
-        '🔔 [스마트 모바일 안돈 연동 테스트]',
+        `🔔 [${currentPlant} 안돈 Teams 연동 테스트]`,
         'Accent',
         [
+          { name: '대상 공장', value: currentPlant },
           { name: '연동 상태', value: 'Power Automate Adaptive Card 정상 연결' },
           { name: '테스트 시각', value: formatDateTime(Date.now()) }
         ],
         appUrl,
-        '스마트 모바일 안돈 Teams 연동 테스트'
+        `${currentPlant} 안돈 Teams 연동 테스트`
       );
 
       try {
@@ -1045,7 +1175,7 @@ service cloud.firestore {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(testPayload)
         });
-        showToast('📨 Teams 테스트 메시지를 발송했습니다. 채널을 확인하세요!');
+        showToast(`📨 [${currentPlant}] Teams 테스트 메시지를 발송했습니다.`);
       } catch (err) {
         console.error(err);
         showToast('Teams 발송 중 오류가 발생했습니다. URL을 확인하세요.');
@@ -1079,17 +1209,17 @@ service cloud.firestore {
     function saveTeamsSettings() {
       readTeamsFormToState();
       if (isFirebaseMode) {
-        db.collection('andon_config').doc('teams').set(teamsConfig).then(() => {
+        firestoreTeamsDoc().set(teamsConfig).then(() => {
           updateTeamsBadge();
-          showToast('✅ Teams 연동 설정이 DB에 저장되었습니다.');
+          showToast(`✅ [${currentPlant}] Teams 설정이 DB에 저장되었습니다.`);
         }).catch((err) => {
           console.error(err);
           showToast('저장 실패 (Firebase 보안 규칙 확인)');
         });
       } else {
-        localStorage.setItem(LOCAL_TEAMS_KEY, JSON.stringify(teamsConfig));
+        localStorage.setItem(localTeamsKey(currentPlant), JSON.stringify(teamsConfig));
         updateTeamsBadge();
-        showToast('✅ Teams 연동 설정이 저장되었습니다.');
+        showToast(`✅ [${currentPlant}] Teams 설정이 저장되었습니다.`);
       }
     }
 
@@ -1167,14 +1297,39 @@ service cloud.firestore {
       document.getElementById('photoViewerImg').src = '';
     }
 
-    // Firebase 실시간 구독
-    function subscribeFirebase() {
-      db.collection('andon_config').doc('lines').onSnapshot((doc) => {
+    // 공장별 Firebase 실시간 구독
+    function detachPlantListeners() {
+      if (typeof unsubscribeLinesFn === 'function') { unsubscribeLinesFn(); unsubscribeLinesFn = null; }
+      if (typeof unsubscribeTeamsFn === 'function') { unsubscribeTeamsFn(); unsubscribeTeamsFn = null; }
+      if (typeof unsubscribeCallsFn === 'function') { unsubscribeCallsFn(); unsubscribeCallsFn = null; }
+    }
+
+    function subscribePlantFirebase() {
+      detachPlantListeners();
+
+      if (!unsubscribeTagsFn) {
+        unsubscribeTagsFn = firestoreTagsDoc().onSnapshot((doc) => {
+          if (doc.exists && doc.data().byType) {
+            tagsConfig = { ...JSON.parse(JSON.stringify(DEFAULT_TAGS)), ...doc.data().byType };
+          } else {
+            tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
+            firestoreTagsDoc().set({ byType: tagsConfig }).catch(console.error);
+          }
+          renderCallTypes();
+          renderSymptomTags();
+          renderTagManager();
+        }, (err) => {
+          console.error('태그 설정 구독 오류:', err);
+        });
+      }
+
+      const defaultLines = JSON.parse(JSON.stringify(DEFAULT_LINES_BY_PLANT[currentPlant] || DEFAULT_LINES_BY_PLANT['화성공장']));
+      unsubscribeLinesFn = firestoreLinesDoc().onSnapshot((doc) => {
         if (doc.exists && Array.isArray(doc.data().items) && doc.data().items.length > 0) {
           linesConfig = doc.data().items;
         } else {
-          linesConfig = JSON.parse(JSON.stringify(DEFAULT_LINES));
-          db.collection('andon_config').doc('lines').set({ items: linesConfig }).catch(console.error);
+          linesConfig = defaultLines;
+          firestoreLinesDoc().set({ items: linesConfig }).catch(console.error);
         }
         renderLineSelectors();
         renderLineManager();
@@ -1184,21 +1339,7 @@ service cloud.firestore {
         showToast('Firebase 권한 오류: 보안 규칙을 확인하세요.');
       });
 
-      db.collection('andon_config').doc('tags').onSnapshot((doc) => {
-        if (doc.exists && doc.data().byType) {
-          tagsConfig = { ...JSON.parse(JSON.stringify(DEFAULT_TAGS)), ...doc.data().byType };
-        } else {
-          tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
-          db.collection('andon_config').doc('tags').set({ byType: tagsConfig }).catch(console.error);
-        }
-        renderCallTypes();
-        renderSymptomTags();
-        renderTagManager();
-      }, (err) => {
-        console.error('태그 설정 구독 오류:', err);
-      });
-
-      db.collection('andon_config').doc('teams').onSnapshot((doc) => {
+      unsubscribeTeamsFn = firestoreTeamsDoc().onSnapshot((doc) => {
         if (doc.exists) {
           const data = doc.data();
           teamsConfig = {
@@ -1214,13 +1355,14 @@ service cloud.firestore {
         console.error('Teams 설정 구독 오류:', err);
       });
 
-      db.collection('andon_calls').orderBy('createdAt', 'desc').limit(500).onSnapshot((snapshot) => {
+      unsubscribeCallsFn = firestoreCallsDoc().orderBy('createdAt', 'desc').limit(500).onSnapshot((snapshot) => {
         const nextCalls = [];
         snapshot.forEach((doc) => {
           const d = doc.data();
           nextCalls.push({
             id: doc.id,
             ...d,
+            plant: d.plant || currentPlant,
             createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : (d.createdAt || Date.now()),
             acceptedAt: d.acceptedAt?.toMillis ? d.acceptedAt.toMillis() : (d.acceptedAt || null),
             completedAt: d.completedAt?.toMillis ? d.completedAt.toMillis() : (d.completedAt || null)
@@ -1259,8 +1401,8 @@ service cloud.firestore {
         const cleanType = String(targetCall.typeLabel || '').replace(/\//g, ' ');
         const extraText = waitingList.length > 1 ? ` 외 ${waitingList.length - 1}건이` : '이';
         const msg = isInitial
-          ? `${targetCall.line}, ${cleanType} 호출${extraText} 발생했습니다. 접수해 주세요.`
-          : `미접수 호출 대기중. ${targetCall.line}, ${cleanType}${extraText} 접수 대기중입니다.`;
+          ? `${currentPlant}, ${targetCall.line}, ${cleanType} 호출${extraText} 발생했습니다. 접수해 주세요.`
+          : `${currentPlant} 미접수 호출 대기중. ${targetCall.line}, ${cleanType}${extraText} 접수 대기중입니다.`;
 
         setTimeout(() => {
           speakKorean(msg);
@@ -1269,7 +1411,7 @@ service cloud.firestore {
 
       const first = waitingList[0];
       const suffix = waitingList.length > 1 ? ` 외 ${waitingList.length - 1}건` : '';
-      showToast(`🚨 [미접수 경고] ${first.line} · ${first.typeLabel}${suffix} 접수 대기중!`);
+      showToast(`🚨 [${currentPlant}] ${first.line} · ${first.typeLabel}${suffix} 접수 대기중!`);
     }
 
     function startAlarmRepeatLoop() {
@@ -1316,7 +1458,7 @@ service cloud.firestore {
       banner.classList.remove('hidden');
       const first = waitingList[0];
       const extra = waitingList.length > 1 ? ` 외 ${waitingList.length - 1}건` : '';
-      document.getElementById('urgentBannerTitle').textContent = `🚨 [미접수 ${waitingList.length}건] ${first.line} · ${first.process} (${first.typeLabel})${extra}`;
+      document.getElementById('urgentBannerTitle').textContent = `🚨 [${currentPlant} 미접수 ${waitingList.length}건] ${first.line} · ${first.process} (${first.typeLabel})${extra}`;
 
       const subEl = document.getElementById('urgentBannerSub');
       const muteBtn = document.getElementById('muteWaitingBtn');
@@ -1355,37 +1497,40 @@ service cloud.firestore {
     function testVoiceAlert() {
       playBeep('alert');
       setTimeout(() => {
-        speakKorean('FEM 라인, 설비 고장 호출이 발생했습니다. 접수해 주세요.');
+        speakKorean(`${currentPlant}, FEM 라인, 설비 고장 호출이 발생했습니다. 접수해 주세요.`);
       }, 480);
       showToast('비프음 및 한글 음성 안내 테스트 중...');
     }
 
-    // 로컬 모드 데이터 로드/저장
-    function loadLocalData() {
+    // 공장별 로컬 데이터 로드/저장
+    function loadPlantData() {
+      const defaultLines = JSON.parse(JSON.stringify(DEFAULT_LINES_BY_PLANT[currentPlant] || DEFAULT_LINES_BY_PLANT['화성공장']));
       try {
-        const savedLines = JSON.parse(localStorage.getItem(LOCAL_LINES_KEY));
-        linesConfig = (Array.isArray(savedLines) && savedLines.length > 0) ? savedLines : JSON.parse(JSON.stringify(DEFAULT_LINES));
+        const savedLines = JSON.parse(localStorage.getItem(localLinesKey(currentPlant)));
+        linesConfig = (Array.isArray(savedLines) && savedLines.length > 0) ? savedLines : defaultLines;
       } catch {
-        linesConfig = JSON.parse(JSON.stringify(DEFAULT_LINES));
+        linesConfig = defaultLines;
       }
       try {
-        const savedTags = JSON.parse(localStorage.getItem(LOCAL_TAGS_KEY));
+        const savedTags = JSON.parse(localStorage.getItem(localTagsKey()));
         tagsConfig = savedTags ? { ...JSON.parse(JSON.stringify(DEFAULT_TAGS)), ...savedTags } : JSON.parse(JSON.stringify(DEFAULT_TAGS));
       } catch {
         tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
       }
       try {
-        const savedTeams = JSON.parse(localStorage.getItem(LOCAL_TEAMS_KEY));
-        if (savedTeams) {
-          teamsConfig = {
-            ...JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG)),
-            ...savedTeams,
-            byType: { ...DEFAULT_TEAMS_CONFIG.byType, ...(savedTeams.byType || {}) }
-          };
-        }
-      } catch {}
+        const savedTeams = JSON.parse(localStorage.getItem(localTeamsKey(currentPlant)));
+        teamsConfig = savedTeams
+          ? {
+              ...JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG)),
+              ...savedTeams,
+              byType: { ...DEFAULT_TEAMS_CONFIG.byType, ...(savedTeams.byType || {}) }
+            }
+          : JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
+      } catch {
+        teamsConfig = JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
+      }
       try {
-        const savedCalls = JSON.parse(localStorage.getItem(LOCAL_CALLS_KEY));
+        const savedCalls = JSON.parse(localStorage.getItem(localCallsKey(currentPlant)));
         calls = Array.isArray(savedCalls) ? savedCalls : [];
       } catch {
         calls = [];
@@ -1396,7 +1541,7 @@ service cloud.firestore {
 
     function saveLocalCalls() {
       try {
-        localStorage.setItem(LOCAL_CALLS_KEY, JSON.stringify(calls));
+        localStorage.setItem(localCallsKey(currentPlant), JSON.stringify(calls));
       } catch (e) {
         showToast('브라우저 저장 용량이 가득 찼습니다. 오래된 이력을 삭제해 주세요.');
       }
@@ -1404,12 +1549,12 @@ service cloud.firestore {
 
     function saveLinesConfig() {
       if (isFirebaseMode) {
-        db.collection('andon_config').doc('lines').set({ items: linesConfig }).catch((err) => {
+        firestoreLinesDoc().set({ items: linesConfig }).catch((err) => {
           console.error(err);
           showToast('라인 저장 실패 (Firebase 규칙 확인)');
         });
       } else {
-        localStorage.setItem(LOCAL_LINES_KEY, JSON.stringify(linesConfig));
+        localStorage.setItem(localLinesKey(currentPlant), JSON.stringify(linesConfig));
         renderLineSelectors();
         renderLineManager();
         renderBoardFilters();
@@ -1418,12 +1563,12 @@ service cloud.firestore {
 
     function saveTagsConfig() {
       if (isFirebaseMode) {
-        db.collection('andon_config').doc('tags').set({ byType: tagsConfig }).catch((err) => {
+        firestoreTagsDoc().set({ byType: tagsConfig }).catch((err) => {
           console.error(err);
           showToast('태그 저장 실패 (Firebase 규칙 확인)');
         });
       } else {
-        localStorage.setItem(LOCAL_TAGS_KEY, JSON.stringify(tagsConfig));
+        localStorage.setItem(localTagsKey(), JSON.stringify(tagsConfig));
         renderCallTypes();
         renderSymptomTags();
         renderTagManager();
@@ -1589,7 +1734,7 @@ service cloud.firestore {
       renderSymptomTags();
     }
 
-    // 안돈 호출 발신 (+ Teams 담당 채널 자동 알림)
+    // 안돈 호출 발신 (+ 선택된 공장 DB/로컬 저장 & Teams 알림)
     function submitAndonCall() {
       const line = document.getElementById('callLineSelect').value;
       const process = document.getElementById('callProcessSelect').value;
@@ -1604,6 +1749,7 @@ service cloud.firestore {
 
       const symptoms = Array.from(selectedTags);
       const newCall = {
+        plant: currentPlant,
         line,
         process,
         typeId: typeObj.id,
@@ -1624,13 +1770,12 @@ service cloud.firestore {
       playBeep('confirm');
       if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
 
-      // Teams 웹훅 발송 (비동기)
       sendTeamsNotification(newCall, 'new');
 
       if (isFirebaseMode) {
-        db.collection('andon_calls').add(newCall).then(() => {
+        firestoreCallsDoc().add(newCall).then(() => {
           resetCallForm();
-          showToast(`✅ [${line} / ${process}] 안돈 호출 발신 완료`);
+          showToast(`✅ [${currentPlant} · ${line}] 안돈 호출 발신 완료`);
           switchTab('board');
         }).catch((err) => {
           console.error(err);
@@ -1644,8 +1789,8 @@ service cloud.firestore {
         resetCallForm();
         renderAll();
         const cleanType = String(typeObj.label).replace(/\//g, ' ');
-        setTimeout(() => speakKorean(`${line}, ${cleanType} 호출이 발생했습니다. 접수해 주세요.`), 300);
-        showToast(`✅ [${line} / ${process}] 호출 발신 (로컬 모드)`);
+        setTimeout(() => speakKorean(`${currentPlant}, ${line}, ${cleanType} 호출이 발생했습니다. 접수해 주세요.`), 300);
+        showToast(`✅ [${currentPlant} · ${line}] 호출 발신 (로컬 모드)`);
         switchTab('board');
       }
     }
@@ -1726,8 +1871,8 @@ service cloud.firestore {
         container.innerHTML = `
           <div class="md:col-span-2 pc-card bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
             <div class="text-4xl">✅</div>
-            <div class="text-base font-extrabold">현재 미조치 호출이 없습니다</div>
-            <div class="text-xs pc-subtext text-slate-400">모든 라인이 정상 가동 중입니다.</div>
+            <div class="text-base font-extrabold">${escapeHtml(currentPlant)} 미조치 호출이 없습니다</div>
+            <div class="text-xs pc-subtext text-slate-400">선택된 공장의 모든 라인이 정상 가동 중입니다.</div>
           </div>
         `;
       } else {
@@ -1746,7 +1891,7 @@ service cloud.firestore {
             : '';
 
           const callPhotoHtml = c.callPhoto
-            ? `<div onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(c.line)} · ${escapeHtml(c.process)} (발생 시 첨부 사진)')" class="cursor-pointer group relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950">
+            ? `<div onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} (발생 사진)')" class="cursor-pointer group relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950">
                  <img src="${c.callPhoto}" alt="발생 사진" class="w-full h-36 object-cover group-hover:scale-105 transition duration-200" />
                  <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold">🔍 발생 사진 확대</span>
                </div>`
@@ -1801,10 +1946,10 @@ service cloud.firestore {
           const duration = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
           const thumbs = [];
           if (c.callPhoto) {
-            thumbs.push(`<button onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(c.line)} 발생 시 사진')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">📷 발생사진</button>`);
+            thumbs.push(`<button onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} 발생 사진')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">📷 발생사진</button>`);
           }
           if (c.actionPhoto) {
-            thumbs.push(`<button onclick="openPhotoViewer('${c.actionPhoto}', '${escapeHtml(c.line)} 조치 완료 사진')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">✅ 조치사진</button>`);
+            thumbs.push(`<button onclick="openPhotoViewer('${c.actionPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} 조치 사진')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">✅ 조치사진</button>`);
           }
           return `
             <div class="px-4 py-3 text-xs space-y-1.5">
@@ -1838,7 +1983,6 @@ service cloud.firestore {
       });
     }
 
-    // 조회 기간 프리셋 / 사용자 지정
     function setDatePreset(preset) {
       activeDatePreset = preset;
       const startInput = document.getElementById('historyStartDate');
@@ -1923,11 +2067,10 @@ service cloud.firestore {
       });
     }
 
-    // DB 개별 삭제 / 전체 삭제
     function deleteCall(id) {
-      if (!confirm('이 호출 기록을 DB에서 영구 삭제하시겠습니까?')) return;
+      if (!confirm(`[${currentPlant}] 이 호출 기록을 DB에서 영구 삭제하시겠습니까?`)) return;
       if (isFirebaseMode) {
-        db.collection('andon_calls').doc(id).delete().then(() => {
+        firestoreCallsDoc().doc(id).delete().then(() => {
           showToast('호출 기록이 삭제되었습니다.');
         }).catch((err) => {
           console.error(err);
@@ -1946,15 +2089,15 @@ service cloud.firestore {
         showToast('삭제할 이력이 없습니다.');
         return;
       }
-      if (!confirm(`저장된 전체 이력 ${calls.length}건을 모두 삭제(초기화)하시겠습니까?\n삭제 후에는 복구할 수 없습니다.`)) return;
+      if (!confirm(`[${currentPlant}] 저장된 이력 ${calls.length}건을 모두 삭제(초기화)하시겠습니까?\n다른 공장 데이터에는 영향이 없습니다.`)) return;
 
       if (isFirebaseMode) {
         try {
-          const snapshot = await db.collection('andon_calls').get();
+          const snapshot = await firestoreCallsDoc().get();
           const batch = db.batch();
           snapshot.docs.forEach(doc => batch.delete(doc.ref));
           await batch.commit();
-          showToast('전체 이력이 초기화되었습니다.');
+          showToast(`[${currentPlant}] 이력이 초기화되었습니다.`);
         } catch (err) {
           console.error(err);
           showToast('전체 삭제 실패 (Firebase 규칙 확인)');
@@ -1963,11 +2106,10 @@ service cloud.firestore {
         calls = [];
         saveLocalCalls();
         renderAll();
-        showToast('전체 이력이 초기화되었습니다.');
+        showToast(`[${currentPlant}] 이력이 초기화되었습니다.`);
       }
     }
 
-    // 이력 수동 추가 모달
     function openManualAddModal() {
       const lineSel = document.getElementById('manualLine');
       lineSel.innerHTML = linesConfig.map(l => `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)}</option>`).join('');
@@ -2017,6 +2159,7 @@ service cloud.firestore {
       const acceptedAt = (status === 'in_progress' || status === 'completed') ? createdAt : null;
 
       const newCall = {
+        plant: currentPlant,
         line,
         process,
         typeId: typeObj.id,
@@ -2035,9 +2178,9 @@ service cloud.firestore {
       };
 
       if (isFirebaseMode) {
-        db.collection('andon_calls').add(newCall).then(() => {
+        firestoreCallsDoc().add(newCall).then(() => {
           closeManualAddModal();
-          showToast('이력이 DB에 수동 등록되었습니다.');
+          showToast(`[${currentPlant}] 이력이 DB에 수동 등록되었습니다.`);
         }).catch((err) => {
           console.error(err);
           showToast('등록 실패 (Firebase 규칙 확인)');
@@ -2049,11 +2192,10 @@ service cloud.firestore {
         saveLocalCalls();
         renderAll();
         closeManualAddModal();
-        showToast('이력이 수동 등록되었습니다.');
+        showToast(`[${currentPlant}] 이력이 수동 등록되었습니다.`);
       }
     }
 
-    // 조치 접수 / 완료 모달
     function openActionModal(id, mode) {
       const target = calls.find(c => c.id === id);
       if (!target) return;
@@ -2063,7 +2205,7 @@ service cloud.firestore {
 
       document.getElementById('actionModalTitle').textContent = mode === 'accept' ? '호출 접수 (조치 시작)' : '조치 완료 처리';
       document.getElementById('actionModalInfo').innerHTML = `
-        <div class="font-bold text-slate-800">${escapeHtml(target.line)} · ${escapeHtml(target.process)} (${escapeHtml(target.typeLabel)})</div>
+        <div class="font-bold text-slate-800">[${escapeHtml(currentPlant)}] ${escapeHtml(target.line)} · ${escapeHtml(target.process)} (${escapeHtml(target.typeLabel)})</div>
         <div class="mt-1">${(target.symptoms || []).map(s => '#' + escapeHtml(s)).join(' ')} ${escapeHtml(target.memo || '')}</div>
       `;
       document.getElementById('actionResponder').value = target.responder || '';
@@ -2111,7 +2253,7 @@ service cloud.firestore {
       }
 
       if (isFirebaseMode) {
-        db.collection('andon_calls').doc(actionTargetId).update(updateData).then(() => {
+        firestoreCallsDoc().doc(actionTargetId).update(updateData).then(() => {
           closeActionModal();
           showToast(actionTargetMode === 'accept' ? '조치 접수가 완료되었습니다.' : '조치 완료 처리되었습니다.');
         }).catch((err) => {
@@ -2130,7 +2272,6 @@ service cloud.firestore {
       }
     }
 
-    // 탭 3: 이력 및 통계
     function renderStatsAndHistory() {
       const startVal = document.getElementById('historyStartDate')?.value || '';
       const endVal = document.getElementById('historyEndDate')?.value || '';
@@ -2222,14 +2363,14 @@ service cloud.firestore {
           const photoStrip = (c.callPhoto || c.actionPhoto)
             ? `<div class="grid grid-cols-2 gap-2 pt-1.5">
                 ${c.callPhoto
-                  ? `<div onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(c.line)} · ${escapeHtml(c.process)} (발생 사진)')" class="cursor-pointer relative rounded-lg overflow-hidden border border-slate-300 bg-black">
+                  ? `<div onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} (발생 사진)')" class="cursor-pointer relative rounded-lg overflow-hidden border border-slate-300 bg-black">
                        <img src="${c.callPhoto}" alt="발생" class="w-full h-24 object-cover" />
                        <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-red-600/90 text-white text-[9px] font-bold">발생 시</span>
                      </div>`
                   : `<div class="rounded-lg border border-dashed border-slate-300/60 h-24 flex items-center justify-center text-[10px] text-slate-400">발생 사진 없음</div>`
                 }
                 ${c.actionPhoto
-                  ? `<div onclick="openPhotoViewer('${c.actionPhoto}', '${escapeHtml(c.line)} · ${escapeHtml(c.process)} (조치 완료 사진)')" class="cursor-pointer relative rounded-lg overflow-hidden border border-slate-300 bg-black">
+                  ? `<div onclick="openPhotoViewer('${c.actionPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} (조치 사진)')" class="cursor-pointer relative rounded-lg overflow-hidden border border-slate-300 bg-black">
                        <img src="${c.actionPhoto}" alt="조치완료" class="w-full h-24 object-cover" />
                        <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[9px] font-bold">조치 후</span>
                      </div>`
@@ -2263,7 +2404,6 @@ service cloud.firestore {
       }
     }
 
-    // 1) 첨부 사진이 셀 내부에 실제 이미지로 삽입된 엑셀(.xlsx) 다운로드
     async function downloadPhotoExcel() {
       const exportList = getFilteredHistoryList();
       if (exportList.length === 0) {
@@ -2277,18 +2417,18 @@ service cloud.firestore {
       }
 
       try {
-        showToast('사진 포함 엑셀(.xlsx) 파일을 생성하는 중...');
+        showToast(`[${currentPlant}] 사진 포함 엑셀(.xlsx) 생성 중...`);
 
         const startVal = document.getElementById('historyStartDate')?.value || '';
         const endVal = document.getElementById('historyEndDate')?.value || '';
         const periodText = (startVal || endVal) ? `${startVal || '처음'} ~ ${endVal || '현재'}` : '전체 기간';
-        const suffix = (startVal || endVal) ? `${startVal || 'start'}_${endVal || 'end'}` : formatDateYMD(Date.now());
+        const suffix = `${plantSlug(currentPlant)}_${(startVal || endVal) ? `${startVal || 'start'}_${endVal || 'end'}` : formatDateYMD(Date.now())}`;
 
         const workbook = new ExcelJS.Workbook();
-        workbook.creator = '스마트 모바일 안돈';
+        workbook.creator = `스마트 안돈 (${currentPlant})`;
         workbook.created = new Date();
 
-        const ws = workbook.addWorksheet('안돈조치이력', {
+        const ws = workbook.addWorksheet(`${currentPlant}이력`, {
           views: [{ state: 'frozen', ySplit: 3 }]
         });
 
@@ -2310,7 +2450,7 @@ service cloud.firestore {
 
         ws.mergeCells('A1:M1');
         const titleCell = ws.getCell('A1');
-        titleCell.value = '스마트 모바일 안돈(Andon) 조치 이력 리포트';
+        titleCell.value = `${currentPlant} 스마트 안돈(Andon) 조치 이력 리포트`;
         titleCell.font = { name: '맑은 고딕', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
         titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
         titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -2318,7 +2458,7 @@ service cloud.firestore {
 
         ws.mergeCells('A2:M2');
         const metaCell = ws.getCell('A2');
-        metaCell.value = `조회 기간: ${periodText}   |   총 건수: ${exportList.length}건   |   출력일시: ${formatDateTime(Date.now())}`;
+        metaCell.value = `공장: ${currentPlant}   |   조회 기간: ${periodText}   |   총 건수: ${exportList.length}건   |   출력일시: ${formatDateTime(Date.now())}`;
         metaCell.font = { name: '맑은 고딕', size: 10, bold: true, color: { argb: 'FF334155' } };
         metaCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
         metaCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
@@ -2430,20 +2570,19 @@ service cloud.firestore {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `안돈_조치이력_사진포함_${suffix}.xlsx`;
+        a.download = `안돈_조치이력_${suffix}.xlsx`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
-        showToast(`✅ 사진 포함 엑셀(.xlsx) 다운로드 완료 (${exportList.length}건)`);
+        showToast(`✅ [${currentPlant}] 사진 포함 엑셀(.xlsx) 다운로드 완료`);
       } catch (err) {
         console.error('엑셀 생성 오류:', err);
         showToast('엑셀 파일 생성 중 오류가 발생했습니다.');
       }
     }
 
-    // 2) 텍스트 전용 CSV 다운로드
     function downloadCSV() {
       const exportList = getFilteredHistoryList();
       if (exportList.length === 0) {
@@ -2451,11 +2590,12 @@ service cloud.firestore {
         return;
       }
 
-      const headers = ['발생일시', '라인', '공정', '호출유형', '증상태그', '상세내용', '호출자', '발생사진첨부', '상태', '담당자', '조치내용', '조치사진첨부', '완료일시', '소요시간(분)'];
+      const headers = ['공장', '발생일시', '라인', '공정', '호출유형', '증상태그', '상세내용', '호출자', '발생사진첨부', '상태', '담당자', '조치내용', '조치사진첨부', '완료일시', '소요시간(분)'];
       const rows = exportList.map((c) => {
         const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
         const durMin = c.completedAt ? ((c.completedAt - c.createdAt) / 60000).toFixed(1) : '';
         return [
+          currentPlant,
           formatDateTime(c.createdAt),
           c.line,
           c.process,
@@ -2475,7 +2615,7 @@ service cloud.firestore {
 
       const startVal = document.getElementById('historyStartDate')?.value || '';
       const endVal = document.getElementById('historyEndDate')?.value || '';
-      const suffix = (startVal || endVal) ? `${startVal || 'start'}_${endVal || 'end'}` : formatDateYMD(Date.now());
+      const suffix = `${plantSlug(currentPlant)}_${(startVal || endVal) ? `${startVal || 'start'}_${endVal || 'end'}` : formatDateYMD(Date.now())}`;
 
       const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -2490,7 +2630,6 @@ service cloud.firestore {
       showToast(`CSV 다운로드 완료 (${exportList.length}건)`);
     }
 
-    // 설정 모달 (라인/공정 & 태그·알람 & Teams 연동)
     function openSettingsModal(tab = 'lines') {
       renderLineManager();
       renderTagManager();
@@ -2553,7 +2692,7 @@ service cloud.firestore {
       linesConfig.push({ name, processes: ['1공정', '2공정'] });
       input.value = '';
       saveLinesConfig();
-      showToast(`'${name}' 라인이 추가되었습니다.`);
+      showToast(`[${currentPlant}] '${name}' 라인이 추가되었습니다.`);
     }
 
     function deleteLine(idx) {
@@ -2563,7 +2702,7 @@ service cloud.firestore {
       }
       const removed = linesConfig.splice(idx, 1)[0];
       saveLinesConfig();
-      showToast(`'${removed.name}' 라인이 삭제되었습니다.`);
+      showToast(`[${currentPlant}] '${removed.name}' 라인이 삭제되었습니다.`);
     }
 
     function addProcess(lineIdx) {
@@ -2638,11 +2777,10 @@ service cloud.firestore {
       saveTagsConfig();
     }
 
-    // Firebase 가이드 모달
     function openFirebaseGuide() {
       document.getElementById('guideCurrentState').textContent = isFirebaseMode
-        ? '✅ 현재 Firebase Firestore 실시간 DB와 정상 연동되어 있습니다.'
-        : '⚠️ 현재 로컬 데모 모드입니다. 다른 휴대폰/PC와 실시간으로 공유하려면 아래 절차대로 Firebase 설정값을 입력해 주세요.';
+        ? `✅ 현재 Firebase Firestore 실시간 DB와 정상 연동되어 있습니다. (운영 공장: ${currentPlant})`
+        : `⚠️ 현재 로컬 데모 모드입니다. (운영 공장: ${currentPlant})`;
       document.getElementById('firebaseGuideModal').classList.remove('hidden');
     }
 
@@ -2659,7 +2797,6 @@ service cloud.firestore {
       });
     }
 
-    // 유틸리티
     function formatDateYMD(ts) {
       const d = new Date(ts);
       const pad = n => String(n).padStart(2, '0');
