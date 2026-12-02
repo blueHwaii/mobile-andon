@@ -31,6 +31,7 @@
     body.tv-dark .pc-subtext { color: #94a3b8; }
     body.tv-dark .pc-memo { background-color: #0f172a; border-color: #334155; color: #e2e8f0; }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
 <body class="text-slate-900 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -316,8 +317,8 @@
             <button onclick="openManualAddModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
               + 이력 추가
             </button>
-            <button onclick="downloadPhotoReportHTML()" title="첨부된 발생/조치 사진이 포함된 엑셀·웹 겸용 리포트 다운로드" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-              🖼️ 사진포함 리포트
+            <button onclick="downloadPhotoExcel()" title="첨부된 발생/조치 사진이 셀 안에 삽입된 실제 엑셀(.xlsx) 다운로드" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+              📊 사진포함 엑셀(.xlsx)
             </button>
             <button onclick="downloadCSV()" title="텍스트 CSV 파일 다운로드" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
               CSV
@@ -1930,111 +1931,194 @@ service cloud.firestore {
       }
     }
 
-    // 1) 사진 포함 HTML 리포트 다운로드 (브라우저에서 바로 열거나 엑셀에서 열면 사진까지 그대로 표시)
-    function downloadPhotoReportHTML() {
+    // 1) 첨부 사진이 셀 내부에 실제 이미지로 삽입된 엑셀(.xlsx) 다운로드
+    async function downloadPhotoExcel() {
       const exportList = getFilteredHistoryList();
       if (exportList.length === 0) {
         showToast('선택된 기간/조건에 다운로드할 이력이 없습니다.');
         return;
       }
 
-      const startVal = document.getElementById('historyStartDate')?.value || '';
-      const endVal = document.getElementById('historyEndDate')?.value || '';
-      const periodText = (startVal || endVal) ? `${startVal || '처음'} ~ ${endVal || '현재'}` : '전체 기간';
-      const suffix = (startVal || endVal) ? `${startVal || 'start'}_${endVal || 'end'}` : formatDateYMD(Date.now());
+      if (typeof ExcelJS === 'undefined') {
+        showToast('엑셀 생성 라이브러리를 불러오는 중입니다. 잠시 후 다시 눌러주세요.');
+        return;
+      }
 
-      const rowsHtml = exportList.map((c, idx) => {
-        const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
-        const statusColor = c.status === 'waiting' ? '#dc2626' : c.status === 'in_progress' ? '#2563eb' : '#059669';
-        const durMin = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
-        const callImgHtml = c.callPhoto
-          ? `<img src="${c.callPhoto}" width="180" style="max-width:180px; max-height:135px; border-radius:6px; border:1px solid #cbd5e1;" />`
-          : `<span style="color:#94a3b8;">없음</span>`;
-        const actionImgHtml = c.actionPhoto
-          ? `<img src="${c.actionPhoto}" width="180" style="max-width:180px; max-height:135px; border-radius:6px; border:1px solid #cbd5e1;" />`
-          : `<span style="color:#94a3b8;">없음</span>`;
+      try {
+        showToast('사진 포함 엑셀(.xlsx) 파일을 생성하는 중...');
 
-        return `
-          <tr>
-            <td style="text-align:center;">${idx + 1}</td>
-            <td>${escapeHtml(formatDateTime(c.createdAt))}</td>
-            <td><strong>${escapeHtml(c.line)}</strong><br/>${escapeHtml(c.process)}</td>
-            <td>${escapeHtml(c.typeLabel)}</td>
-            <td>${escapeHtml((c.symptoms || []).join(', '))}${c.memo ? `<br/><span style="color:#475569;">${escapeHtml(c.memo)}</span>` : ''}</td>
-            <td style="text-align:center;">${escapeHtml(c.caller || '-')}</td>
-            <td style="text-align:center; padding:6px;">${callImgHtml}</td>
-            <td style="text-align:center; font-weight:bold; color:${statusColor};">${statusKr}</td>
-            <td style="text-align:center;">${escapeHtml(c.responder || '-')}</td>
-            <td>${escapeHtml(c.actionNote || '-')}</td>
-            <td style="text-align:center; padding:6px;">${actionImgHtml}</td>
-            <td>${c.completedAt ? escapeHtml(formatDateTime(c.completedAt)) : '-'}</td>
-            <td style="text-align:center;">${escapeHtml(durMin)}</td>
-          </tr>
-        `;
-      }).join('');
+        const startVal = document.getElementById('historyStartDate')?.value || '';
+        const endVal = document.getElementById('historyEndDate')?.value || '';
+        const periodText = (startVal || endVal) ? `${startVal || '처음'} ~ ${endVal || '현재'}` : '전체 기간';
+        const suffix = (startVal || endVal) ? `${startVal || 'start'}_${endVal || 'end'}` : formatDateYMD(Date.now());
 
-      const reportHtml = `<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="UTF-8" />
-<title>안돈 조치 이력 리포트 (${escapeHtml(periodText)})</title>
-<style>
-  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #0f172a; margin: 24px; }
-  h1 { font-size: 20px; margin-bottom: 6px; }
-  .meta { font-size: 12px; color: #475569; margin-bottom: 16px; }
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th { background-color: #1e293b; color: #ffffff; padding: 10px 8px; border: 1px solid #cbd5e1; white-space: nowrap; }
-  td { padding: 8px; border: 1px solid #cbd5e1; vertical-align: middle; }
-  tr:nth-child(even) { background-color: #f8fafc; }
-  @media print {
-    body { margin: 8mm; }
-    .no-print { display: none; }
-  }
-</style>
-</head>
-<body>
-  <div style="display:flex; justify-content:space-between; align-items:center;">
-    <div>
-      <h1>스마트 모바일 안돈(Andon) 조치 이력 리포트</h1>
-      <div class="meta">조회 기간: <strong>${escapeHtml(periodText)}</strong> | 총 건수: <strong>${exportList.length}건</strong> | 출력일시: ${escapeHtml(formatDateTime(Date.now()))}</div>
-    </div>
-    <button class="no-print" onclick="window.print()" style="padding:8px 14px; background:#2563eb; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">인쇄 / PDF 저장</button>
-  </div>
-  <table>
-    <thead>
-      <tr>
-        <th>No</th>
-        <th>발생일시</th>
-        <th>라인 / 공정</th>
-        <th>호출유형</th>
-        <th>증상 및 상세내용</th>
-        <th>호출자</th>
-        <th>발생 시 사진</th>
-        <th>상태</th>
-        <th>담당자</th>
-        <th>조치내용</th>
-        <th>조치 후 사진</th>
-        <th>완료일시</th>
-        <th>소요시간</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rowsHtml}
-    </tbody>
-  </table>
-</body>
-</html>`;
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = '스마트 모바일 안돈';
+        workbook.created = new Date();
 
-      const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `andon_photo_report_${suffix}.html`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`사진 포함 리포트 다운로드 완료 (${exportList.length}건)`);
+        const ws = workbook.addWorksheet('안돈조치이력', {
+          views: [{ state: 'frozen', ySplit: 3 }]
+        });
+
+        // 컬럼 정의 (발생 사진: G열=index 6, 조치 후 사진: K열=index 10)
+        ws.columns = [
+          { key: 'no', width: 6 },
+          { key: 'createdAt', width: 18 },
+          { key: 'lineProc', width: 22 },
+          { key: 'typeLabel', width: 13 },
+          { key: 'detail', width: 28 },
+          { key: 'caller', width: 12 },
+          { key: 'callPhoto', width: 24 },
+          { key: 'status', width: 11 },
+          { key: 'responder', width: 12 },
+          { key: 'actionNote', width: 28 },
+          { key: 'actionPhoto', width: 24 },
+          { key: 'completedAt', width: 18 },
+          { key: 'duration', width: 13 }
+        ];
+
+        // 1행: 타이틀
+        ws.mergeCells('A1:M1');
+        const titleCell = ws.getCell('A1');
+        titleCell.value = '스마트 모바일 안돈(Andon) 조치 이력 리포트';
+        titleCell.font = { name: '맑은 고딕', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+        titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+        titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        ws.getRow(1).height = 32;
+
+        // 2행: 조회 조건 요약
+        ws.mergeCells('A2:M2');
+        const metaCell = ws.getCell('A2');
+        metaCell.value = `조회 기간: ${periodText}   |   총 건수: ${exportList.length}건   |   출력일시: ${formatDateTime(Date.now())}`;
+        metaCell.font = { name: '맑은 고딕', size: 10, bold: true, color: { argb: 'FF334155' } };
+        metaCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
+        metaCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        ws.getRow(2).height = 22;
+
+        // 3행: 테이블 헤더
+        const headerTexts = [
+          'No', '발생일시', '라인 / 공정', '호출유형', '증상 및 상세내용',
+          '호출자', '발생 시 사진', '상태', '담당자', '조치내용',
+          '조치 후 사진', '완료일시', '소요시간'
+        ];
+        const headerRow = ws.getRow(3);
+        headerRow.values = headerTexts;
+        headerRow.height = 26;
+        headerRow.eachCell((cell) => {
+          cell.font = { name: '맑은 고딕', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+          };
+        });
+
+        // 데이터 행 및 이미지 삽입
+        exportList.forEach((c, idx) => {
+          const rowNumber = idx + 4;
+          const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
+          const durMin = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
+          const symptomsStr = (c.symptoms || []).map(s => `#${s}`).join(', ');
+          const detailText = [symptomsStr, c.memo].filter(Boolean).join('
+') || '-';
+          const hasAnyPhoto = Boolean(c.callPhoto || c.actionPhoto);
+
+          const row = ws.getRow(rowNumber);
+          row.values = [
+            idx + 1,
+            formatDateTime(c.createdAt),
+            `${c.line}
+${c.process}`,
+            c.typeLabel,
+            detailText,
+            c.caller || '-',
+            c.callPhoto ? '' : '사진 없음',
+            statusKr,
+            c.responder || '-',
+            c.actionNote || '-',
+            c.actionPhoto ? '' : '사진 없음',
+            c.completedAt ? formatDateTime(c.completedAt) : '-',
+            durMin
+          ];
+
+          // 사진이 있는 행은 높이를 95pt(약 126px)로 설정
+          row.height = hasAnyPhoto ? 95 : 32;
+
+          row.eachCell((cell, colNum) => {
+            cell.font = { name: '맑은 고딕', size: 9.5, color: { argb: 'FF0F172A' } };
+            cell.alignment = {
+              vertical: 'middle',
+              horizontal: [1, 2, 4, 6, 7, 8, 9, 11, 12, 13].includes(colNum) ? 'center' : 'left',
+              wrapText: true
+            };
+            if (idx % 2 === 1) {
+              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+            }
+            if (colNum === 8) {
+              const statusArgb = c.status === 'waiting' ? 'FFDC2626' : c.status === 'in_progress' ? 'FF2563EB' : 'FF059669';
+              cell.font = { name: '맑은 고딕', size: 9.5, bold: true, color: { argb: statusArgb } };
+            }
+            if ((colNum === 7 && !c.callPhoto) || (colNum === 11 && !c.actionPhoto)) {
+              cell.font = { name: '맑은 고딕', size: 8.5, color: { argb: 'FF94A3B8' } };
+            }
+            cell.border = {
+              top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+              left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+              bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+              right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+            };
+          });
+
+          // 발생 시 사진 삽입 (G열 = 0-based col 6)
+          if (c.callPhoto && c.callPhoto.startsWith('data:image/')) {
+            try {
+              const ext = c.callPhoto.includes('image/png') ? 'png' : 'jpeg';
+              const imgId = workbook.addImage({ base64: c.callPhoto, extension: ext });
+              ws.addImage(imgId, {
+                tl: { col: 6.12, row: rowNumber - 1 + 0.08 },
+                ext: { width: 150, height: 112 }
+              });
+            } catch (e) {
+              console.error('발생 사진 엑셀 삽입 오류:', e);
+            }
+          }
+
+          // 조치 후 사진 삽입 (K열 = 0-based col 10)
+          if (c.actionPhoto && c.actionPhoto.startsWith('data:image/')) {
+            try {
+              const ext = c.actionPhoto.includes('image/png') ? 'png' : 'jpeg';
+              const imgId = workbook.addImage({ base64: c.actionPhoto, extension: ext });
+              ws.addImage(imgId, {
+                tl: { col: 10.12, row: rowNumber - 1 + 0.08 },
+                ext: { width: 150, height: 112 }
+              });
+            } catch (e) {
+              console.error('조치 사진 엑셀 삽입 오류:', e);
+            }
+          }
+        });
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `안돈_조치이력_사진포함_${suffix}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast(`✅ 사진 포함 엑셀(.xlsx) 다운로드 완료 (${exportList.length}건)`);
+      } catch (err) {
+        console.error('엑셀 생성 오류:', err);
+        showToast('엑셀 파일 생성 중 오류가 발생했습니다.');
+      }
     }
 
     // 2) 텍스트 전용 CSV 다운로드
