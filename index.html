@@ -34,7 +34,7 @@
 </head>
 <body class="text-slate-900 min-h-screen flex flex-col transition-colors duration-200">
 
-  <!-- 상단 헤더 (PC 와이드 대응) -->
+  <!-- 상단 헤더 -->
   <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-lg border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
       <!-- 좌측 로고 & 상태 -->
@@ -56,7 +56,7 @@
         </div>
       </div>
 
-      <!-- PC 전용 상단 탭 네비게이션 (md 이상 화면에서 표시) -->
+      <!-- PC 전용 상단 탭 네비게이션 -->
       <nav class="hidden md:flex items-center gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
         <button onclick="switchTab('call')" id="top-nav-call" class="px-4 py-2 rounded-lg text-xs font-bold transition bg-red-600 text-white shadow-sm">
           🚨 안돈 호출
@@ -72,7 +72,7 @@
 
       <!-- 우측 컨트롤 버튼들 -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <!-- PC/현황판 다크모드 토글 -->
+        <!-- 다크모드 토글 -->
         <button id="darkThemeBtn" onclick="toggleDarkTheme()" title="현황판 다크/라이트 테마 전환" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
           <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
@@ -93,7 +93,7 @@
         </button>
 
         <!-- 기준정보 관리 -->
-        <button onclick="openSettingsModal('lines')" title="라인/공정/태그 관리" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
+        <button onclick="openSettingsModal('lines')" title="라인/공정/태그/알람설정" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -103,12 +103,32 @@
     </div>
   </header>
 
-  <!-- 메인 콘텐츠 (PC 와이드 레이아웃 지원) -->
+  <!-- 미접수(대기중) 호출 있을 때 상단 고정 긴급 경고 알람 배너 -->
+  <div id="urgentAlarmBanner" class="hidden sticky top-[61px] z-20 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white shadow-lg border-b border-red-400">
+    <div class="max-w-7xl mx-auto px-4 lg:px-6 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex h-3 w-3 rounded-full bg-white animate-ping shrink-0"></span>
+        <div class="min-w-0">
+          <div id="urgentBannerTitle" class="text-xs sm:text-sm font-black truncate">🚨 미접수 안돈 호출 대기중!</div>
+          <div id="urgentBannerSub" class="text-[11px] text-red-100 truncate">담당자 접수 처리 전까지 15초마다 경고 알람이 반복됩니다.</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="switchTab('board')" class="px-3 py-1.5 rounded-lg bg-white text-red-700 hover:bg-red-50 text-xs font-extrabold shadow-xs transition">
+          현황판 이동
+        </button>
+        <button onclick="muteCurrentWaitingAlarm()" id="muteWaitingBtn" class="px-2.5 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-900 text-red-100 text-xs font-bold border border-red-400/40 transition">
+          알람 일시정지
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 콘텐츠 -->
   <main class="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-6 pt-5 pb-24 md:pb-10">
 
-    <!-- 탭 1: 안돈 호출 (작업자용 - PC에서도 깔끔한 중앙 카드) -->
+    <!-- 탭 1: 안돈 호출 (작업자용) -->
     <section id="tab-call" class="max-w-xl mx-auto space-y-4">
-      <!-- 1. 발생 위치 -->
       <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold">1. 발생 위치 선택</h2>
@@ -126,13 +146,11 @@
         </div>
       </div>
 
-      <!-- 2. 호출 유형 -->
       <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
         <h2 class="text-sm font-bold">2. 호출 유형 선택</h2>
         <div id="callTypeGrid" class="grid grid-cols-2 gap-2.5"></div>
       </div>
 
-      <!-- 3. 증상 태그, 상세 내용, 현장 사진 첨부 -->
       <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold">3. 증상 선택 · 내용 · 사진 첨부</h2>
@@ -159,7 +177,6 @@
         </div>
       </div>
 
-      <!-- 호출 발신 버튼 -->
       <button onclick="submitAndonCall()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 active:scale-[0.98] text-white font-extrabold text-lg shadow-lg shadow-red-600/30 transition flex items-center justify-center gap-2">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
@@ -168,9 +185,9 @@
       </button>
     </section>
 
-    <!-- 탭 2: 실시간 현황판 (PC 와이드 대시보드 + 모바일 반응형) -->
+    <!-- 탭 2: 실시간 현황판 -->
     <section id="tab-board" class="hidden space-y-5">
-      <!-- 상단 KPI 요약 바 (PC에서는 4열 그리드) -->
+      <!-- 상단 KPI 요약 바 -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="rounded-2xl p-4 bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-md shadow-red-500/20 flex items-center justify-between">
           <div>
@@ -205,15 +222,14 @@
         </div>
       </div>
 
-      <!-- 필터 바 (PC에서 한 줄 정렬) -->
+      <!-- 필터 바 -->
       <div class="pc-card bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div id="boardLineFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
         <div id="boardTypeFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
-      <!-- PC 2단 메인 영역 (좌측: 활성 호출 카드 그리드 / 우측: 최근 조치완료 사이드 패널) -->
+      <!-- PC 2단 메인 영역 -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- 활성 호출 목록 (대기중 / 조치중) -->
         <div class="lg:col-span-8 space-y-3">
           <div class="flex items-center justify-between px-1">
             <h2 class="text-sm font-extrabold flex items-center gap-2">
@@ -225,7 +241,6 @@
           <div id="activeCallsList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
         </div>
 
-        <!-- 최근 조치완료 내역 (PC에서는 우측 고정 패널, 모바일에서는 접이식) -->
         <div class="lg:col-span-4 pc-card bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
           <button onclick="toggleRecentCompleted()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50/10 transition border-b border-slate-100/20">
             <span class="text-sm font-extrabold flex items-center gap-2">
@@ -241,7 +256,7 @@
       </div>
     </section>
 
-    <!-- 탭 3: 이력 및 통계 (PC 와이드 레이아웃) -->
+    <!-- 탭 3: 이력 및 통계 -->
     <section id="tab-stats" class="hidden max-w-5xl mx-auto space-y-4">
       <!-- 조회 기간 설정 카드 -->
       <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
@@ -281,7 +296,7 @@
         </div>
       </div>
 
-      <!-- 유형별 / 라인별 통계 (PC 2단 배치) -->
+      <!-- 유형별 / 라인별 통계 -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
           <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-3">유형별 발생 비중 <span class="text-slate-400 font-normal">(선택 기간)</span></h3>
@@ -293,16 +308,19 @@
         </div>
       </div>
 
-      <!-- 검색 / 필터 / DB 추가·삭제 / CSV 다운로드 -->
+      <!-- 검색 / 필터 / DB 추가·삭제 / 사진 포함 리포트 다운로드 -->
       <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <h3 class="text-sm font-bold">이력 목록 (<span id="historyFilteredCount">0</span>건)</h3>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
             <button onclick="openManualAddModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
               + 이력 추가
             </button>
-            <button onclick="downloadCSV()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-              CSV 다운로드
+            <button onclick="downloadPhotoReportHTML()" title="첨부된 발생/조치 사진이 포함된 엑셀·웹 겸용 리포트 다운로드" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+              🖼️ 사진포함 리포트
+            </button>
+            <button onclick="downloadCSV()" title="텍스트 CSV 파일 다운로드" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              CSV
             </button>
             <button onclick="deleteAllCalls()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold transition">
               전체 삭제
@@ -324,7 +342,7 @@
 
   </main>
 
-  <!-- 모바일 전용 하단 3단 탭 네비게이션 (md 이상에서는 숨김) -->
+  <!-- 모바일 전용 하단 3단 탭 네비게이션 -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] safe-bottom">
     <div class="max-w-lg mx-auto grid grid-cols-3">
       <button onclick="switchTab('call')" id="nav-call" class="py-2.5 flex flex-col items-center gap-0.5 text-red-600 font-bold">
@@ -353,7 +371,7 @@
     </div>
   </nav>
 
-  <!-- 조치 접수 / 완료 모달 (조치 완료 사진 첨부 포함) -->
+  <!-- 조치 접수 / 완료 모달 -->
   <div id="actionModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
     <div class="bg-white text-slate-900 w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -371,7 +389,6 @@
             <label class="block text-xs font-bold text-slate-600 mb-1">조치 내용</label>
             <textarea id="actionNote" rows="2" placeholder="예: 센서 리셋 및 체결부 점검 후 정상 가동" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
           </div>
-          <!-- 조치 완료 사진 첨부 -->
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">조치 완료 사진 첨부 (선택)</label>
             <input id="actionPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelect(event, 'action')" />
@@ -482,16 +499,16 @@
     </div>
   </div>
 
-  <!-- 설정 관리 모달 (라인/공정 & 증상 태그 탭) -->
+  <!-- 설정 관리 모달 (라인/공정 & 증상 태그 & 반복 알람 주기) -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
     <div class="bg-white text-slate-900 w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800">기준정보 관리 (DB 연동)</h3>
+        <h3 class="text-base font-extrabold text-slate-800">기준정보 및 알람 설정</h3>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
       <div class="grid grid-cols-2 border-b border-slate-200 text-xs font-bold">
         <button id="settingsTabLines" onclick="switchSettingsTab('lines')" class="py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40">라인 / 공정 관리</button>
-        <button id="settingsTabTags" onclick="switchSettingsTab('tags')" class="py-2.5 text-slate-500 border-b-2 border-transparent">증상 태그 관리</button>
+        <button id="settingsTabTags" onclick="switchSettingsTab('tags')" class="py-2.5 text-slate-500 border-b-2 border-transparent">증상 태그 · 알람</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
         <div id="settingsPanelLines" class="space-y-4">
@@ -501,7 +518,21 @@
           </div>
           <div id="lineManagerList" class="space-y-3"></div>
         </div>
-        <div id="settingsPanelTags" class="hidden space-y-3">
+        <div id="settingsPanelTags" class="hidden space-y-4">
+          <!-- 반복 경고 알람 주기 설정 -->
+          <div class="p-3.5 rounded-xl border border-red-200 bg-red-50/60 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-red-700">🚨 미접수 호출 반복 경고 알람</span>
+              <select id="alarmRepeatSelect" onchange="changeAlarmInterval()" class="rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800">
+                <option value="10">10초마다 반복</option>
+                <option value="15" selected>15초마다 반복</option>
+                <option value="30">30초마다 반복</option>
+                <option value="60">1분마다 반복</option>
+                <option value="0">반복 끄기 (최초 1회만)</option>
+              </select>
+            </div>
+            <p class="text-[11px] text-slate-600">대기중(미접수) 호출이 있으면 담당자가 접수할 때까지 설정한 간격마다 비프음과 음성 안내가 반복 울립니다.</p>
+          </div>
           <div id="tagManagerList" class="space-y-3"></div>
         </div>
       </div>
@@ -638,6 +669,11 @@ service cloud.firestore {
     let knownWaitingIds = new Set();
     let initialLoadDone = false;
 
+    // 반복 경고 알람 상태 변수
+    let alarmRepeatSeconds = 15; // 기본 15초마다 반복 경고
+    let alarmRepeatTimer = null;
+    let waitingAlarmMuted = false;
+
     // 압축된 Base64 이미지 데이터 저장 변수
     let pendingCallPhoto = '';
     let pendingActionPhoto = '';
@@ -653,6 +689,7 @@ service cloud.firestore {
       renderSymptomTags();
       updatePresetButtonsUI();
       updateHeaderClock();
+      startAlarmRepeatLoop();
 
       // PC 넓은 화면(1024px 이상)으로 접속 시 바로 실시간 현황판 탭을 기본으로 열기
       const params = new URLSearchParams(window.location.search);
@@ -754,7 +791,7 @@ service cloud.firestore {
       }
     }
 
-    // 이미지 자동 리사이징 및 압축 (Firestore 1MB 문서 제한 내 안정 저장용)
+    // 이미지 자동 리사이징 및 압축
     function compressImageFile(file, maxWidth = 800, quality = 0.72) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -880,30 +917,104 @@ service cloud.firestore {
       });
     }
 
-    // 신규 대기 호출 감지 -> 비프음 + 한글 음성 안내(TTS)
+    // 신규 대기 호출 감지 -> 즉시 알람 + 일시정지 해제
     function checkNewWaitingAlerts(nextCalls) {
       const nextWaitingIds = new Set(nextCalls.filter(c => c.status === 'waiting').map(c => c.id));
       if (initialLoadDone) {
         const newlyAddedCalls = nextCalls.filter(c => c.status === 'waiting' && !knownWaitingIds.has(c.id));
         if (newlyAddedCalls.length > 0) {
-          playBeep('alert');
-          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-
-          const speechMessages = newlyAddedCalls.map((c) => {
-            const cleanType = String(c.typeLabel || '').replace(/\//g, ' ');
-            return `${c.line}, ${cleanType} 호출이 발생했습니다.`;
-          });
-
-          setTimeout(() => {
-            speakKorean(speechMessages.join(' '));
-          }, 480);
-
-          const first = newlyAddedCalls[0];
-          showToast(`🚨 [${first.line}] ${first.typeLabel} 호출 접수!`);
+          waitingAlarmMuted = false; // 새 호출이 들어오면 일시정지 자동 해제
+          triggerWaitingAlarm(newlyAddedCalls, true);
         }
       }
       knownWaitingIds = nextWaitingIds;
       initialLoadDone = true;
+    }
+
+    // 대기중 호출 경고 알람 실행 (비프음 + 한글 음성 + 진동 + 토스트)
+    function triggerWaitingAlarm(waitingList, isInitial = false) {
+      if (!waitingList || waitingList.length === 0) return;
+
+      if (soundEnabled && !waitingAlarmMuted) {
+        playBeep('alert');
+        if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
+
+        const targetCall = waitingList[0];
+        const cleanType = String(targetCall.typeLabel || '').replace(/\//g, ' ');
+        const extraText = waitingList.length > 1 ? ` 외 ${waitingList.length - 1}건이` : '이';
+        const msg = isInitial
+          ? `${targetCall.line}, ${cleanType} 호출${extraText} 발생했습니다. 접수해 주세요.`
+          : `미접수 호출 대기중. ${targetCall.line}, ${cleanType}${extraText} 접수 대기중입니다.`;
+
+        setTimeout(() => {
+          speakKorean(msg);
+        }, 480);
+      }
+
+      const first = waitingList[0];
+      const suffix = waitingList.length > 1 ? ` 외 ${waitingList.length - 1}건` : '';
+      showToast(`🚨 [미접수 경고] ${first.line} · ${first.typeLabel}${suffix} 접수 대기중!`);
+    }
+
+    // 접수될 때까지 반복 알람 루프 & 상단 경고 배너 업데이트
+    function startAlarmRepeatLoop() {
+      if (alarmRepeatTimer) clearInterval(alarmRepeatTimer);
+      if (alarmRepeatSeconds <= 0) return;
+
+      alarmRepeatTimer = setInterval(() => {
+        const waitingList = calls.filter(c => c.status === 'waiting').sort((a, b) => a.createdAt - b.createdAt);
+        if (waitingList.length > 0) {
+          triggerWaitingAlarm(waitingList, false);
+        }
+      }, alarmRepeatSeconds * 1000);
+    }
+
+    function changeAlarmInterval() {
+      const val = Number(document.getElementById('alarmRepeatSelect').value);
+      alarmRepeatSeconds = isNaN(val) ? 15 : val;
+      waitingAlarmMuted = false;
+      startAlarmRepeatLoop();
+      updateUrgentBanner();
+      showToast(alarmRepeatSeconds > 0 ? `미접수 시 ${alarmRepeatSeconds}초마다 경고 알람이 반복됩니다.` : '반복 알람이 해제되었습니다.');
+    }
+
+    function muteCurrentWaitingAlarm() {
+      waitingAlarmMuted = !waitingAlarmMuted;
+      if (waitingAlarmMuted && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      updateUrgentBanner();
+      showToast(waitingAlarmMuted ? '현재 대기 건의 반복 소리를 일시정지했습니다.' : '반복 경고 알람을 다시 켰습니다.');
+    }
+
+    function updateUrgentBanner() {
+      const banner = document.getElementById('urgentAlarmBanner');
+      if (!banner) return;
+      const waitingList = calls.filter(c => c.status === 'waiting').sort((a, b) => a.createdAt - b.createdAt);
+
+      if (waitingList.length === 0) {
+        banner.classList.add('hidden');
+        waitingAlarmMuted = false;
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      const first = waitingList[0];
+      const extra = waitingList.length > 1 ? ` 외 ${waitingList.length - 1}건` : '';
+      document.getElementById('urgentBannerTitle').textContent = `🚨 [미접수 ${waitingList.length}건] ${first.line} · ${first.process} (${first.typeLabel})${extra}`;
+
+      const subEl = document.getElementById('urgentBannerSub');
+      const muteBtn = document.getElementById('muteWaitingBtn');
+      if (waitingAlarmMuted) {
+        subEl.textContent = '알람 소리가 일시정지되었습니다. (접수 버튼을 눌러 처리해 주세요)';
+        muteBtn.textContent = '알람 다시켜기';
+      } else if (alarmRepeatSeconds > 0) {
+        subEl.textContent = `접수 처리 전까지 ${alarmRepeatSeconds}초마다 경고 알람과 음성이 반복됩니다.`;
+        muteBtn.textContent = '알람 일시정지';
+      } else {
+        subEl.textContent = '담당자 접수 대기중입니다.';
+        muteBtn.textContent = '알람 일시정지';
+      }
     }
 
     function speakKorean(text) {
@@ -929,7 +1040,7 @@ service cloud.firestore {
     function testVoiceAlert() {
       playBeep('alert');
       setTimeout(() => {
-        speakKorean('FEM 라인, 설비 고장 호출이 발생했습니다.');
+        speakKorean('FEM 라인, 설비 고장 호출이 발생했습니다. 접수해 주세요.');
       }, 480);
       showToast('비프음 및 한글 음성 안내 테스트 중...');
     }
@@ -1039,13 +1150,12 @@ service cloud.firestore {
       showToast(soundEnabled ? '알림음 및 음성 안내가 켜졌습니다.' : '알림음 및 음성 안내가 꺼졌습니다.');
     }
 
-    // 탭 전환 (모바일 하단 탭 + PC 상단 탭 동시 동기화)
+    // 탭 전환
     function switchTab(tab) {
       currentTab = tab;
       ['call', 'board', 'stats'].forEach((t) => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
 
-        // 모바일 하단 탭
         const navBtn = document.getElementById(`nav-${t}`);
         if (navBtn) {
           navBtn.className = (t === tab)
@@ -1053,7 +1163,6 @@ service cloud.firestore {
             : 'relative py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-semibold';
         }
 
-        // PC 상단 탭
         const topBtn = document.getElementById(`top-nav-${t}`);
         if (topBtn) {
           topBtn.className = (t === tab)
@@ -1075,6 +1184,7 @@ service cloud.firestore {
       renderLineManager();
       renderTagManager();
       updateNavBadge();
+      updateUrgentBanner();
     }
 
     function updateNavBadge() {
@@ -1155,7 +1265,7 @@ service cloud.firestore {
       renderSymptomTags();
     }
 
-    // 안돈 호출 발신 (호출 사진 포함)
+    // 안돈 호출 발신
     function submitAndonCall() {
       const line = document.getElementById('callLineSelect').value;
       const process = document.getElementById('callProcessSelect').value;
@@ -1203,10 +1313,11 @@ service cloud.firestore {
         newCall.id = 'local_' + Date.now();
         calls.unshift(newCall);
         saveLocalCalls();
+        waitingAlarmMuted = false;
         resetCallForm();
         renderAll();
         const cleanType = String(typeObj.label).replace(/\//g, ' ');
-        setTimeout(() => speakKorean(`${line}, ${cleanType} 호출이 발생했습니다.`), 300);
+        setTimeout(() => speakKorean(`${line}, ${cleanType} 호출이 발생했습니다. 접수해 주세요.`), 300);
         showToast(`✅ [${line} / ${process}] 호출 발신 (로컬 모드)`);
         switchTab('board');
       }
@@ -1267,7 +1378,6 @@ service cloud.firestore {
       const inProgress = filtered.filter(c => c.status === 'in_progress').sort((a, b) => a.createdAt - b.createdAt);
       const completed = filtered.filter(c => c.status === 'completed').sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt)).slice(0, 12);
 
-      // 오늘 완료 / 평균 조치 KPI (현황판 상단 바)
       const todayYMD = formatDateYMD(Date.now());
       const todayCompleted = calls.filter(c => c.status === 'completed' && formatDateYMD(c.createdAt) === todayYMD && c.completedAt);
       document.getElementById('boardWaitingCount').textContent = waiting.length;
@@ -1301,7 +1411,7 @@ service cloud.firestore {
             ? 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-red-500 waiting-pulse shadow-md flex flex-col justify-between space-y-3'
             : 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-blue-500 shadow-md flex flex-col justify-between space-y-3';
           const statusBadge = isWaiting
-            ? '<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-extrabold">대기중</span>'
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-extrabold">대기중 (경고)</span>'
             : '<span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold">조치중</span>';
 
           const symptomsHtml = (c.symptoms && c.symptoms.length > 0)
@@ -1345,7 +1455,7 @@ service cloud.firestore {
 
                 <div class="flex gap-2">
                   ${isWaiting
-                    ? `<button onclick="openActionModal('${c.id}', 'accept')" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition shadow-sm">접수 (조치 시작)</button>`
+                    ? `<button onclick="openActionModal('${c.id}', 'accept')" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition shadow-sm">접수 (알람 중지)</button>`
                     : `<button onclick="openActionModal('${c.id}', 'complete')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm">조치 완료 처리</button>`
                   }
                   <button onclick="deleteCall('${c.id}')" title="이 호출 삭제" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-xs font-bold transition">삭제</button>
@@ -1356,7 +1466,6 @@ service cloud.firestore {
         }).join('');
       }
 
-      // 최근 조치완료 내역 (전/후 사진 썸네일 포함)
       const recentBox = document.getElementById('recentCompletedList');
       if (completed.length === 0) {
         recentBox.innerHTML = '<div class="p-6 text-center text-xs pc-subtext text-slate-400">완료된 내역이 없습니다.</div>';
@@ -1453,6 +1562,25 @@ service cloud.firestore {
         btn.className = isActive
           ? 'px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition bg-slate-900 text-white border-slate-900'
           : 'px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+      });
+    }
+
+    function getFilteredHistoryList() {
+      const startVal = document.getElementById('historyStartDate')?.value || '';
+      const endVal = document.getElementById('historyEndDate')?.value || '';
+      const keyword = (document.getElementById('historySearch')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('historyStatusFilter')?.value || 'ALL';
+
+      return calls.filter((c) => {
+        const callYMD = formatDateYMD(c.createdAt);
+        if (startVal && callYMD < startVal) return false;
+        if (endVal && callYMD > endVal) return false;
+        if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
+        if (keyword) {
+          const hay = `${c.line} ${c.process} ${c.typeLabel} ${(c.symptoms || []).join(' ')} ${c.memo} ${c.caller} ${c.responder} ${c.actionNote}`.toLowerCase();
+          if (!hay.includes(keyword)) return false;
+        }
+        return true;
       });
     }
 
@@ -1598,7 +1726,7 @@ service cloud.firestore {
       }
     }
 
-    // 조치 접수 / 완료 모달 (조치 완료 시 사진 첨부 포함)
+    // 조치 접수 / 완료 모달
     function openActionModal(id, mode) {
       const target = calls.find(c => c.id === id);
       if (!target) return;
@@ -1669,7 +1797,7 @@ service cloud.firestore {
       }
     }
 
-    // 탭 3: 이력 및 통계 (기간 설정 + 전/후 사진 확인 연동)
+    // 탭 3: 이력 및 통계
     function renderStatsAndHistory() {
       const startVal = document.getElementById('historyStartDate')?.value || '';
       const endVal = document.getElementById('historyEndDate')?.value || '';
@@ -1743,18 +1871,7 @@ service cloud.firestore {
         }).join('');
       }
 
-      const keyword = (document.getElementById('historySearch').value || '').trim().toLowerCase();
-      const statusFilter = document.getElementById('historyStatusFilter').value;
-
-      const filteredHistory = periodCalls.filter((c) => {
-        if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
-        if (keyword) {
-          const hay = `${c.line} ${c.process} ${c.typeLabel} ${(c.symptoms || []).join(' ')} ${c.memo} ${c.caller} ${c.responder} ${c.actionNote}`.toLowerCase();
-          if (!hay.includes(keyword)) return false;
-        }
-        return true;
-      });
-
+      const filteredHistory = getFilteredHistoryList();
       document.getElementById('historyFilteredCount').textContent = filteredHistory.length;
 
       const listBox = document.getElementById('historyList');
@@ -1813,21 +1930,116 @@ service cloud.firestore {
       }
     }
 
-    // CSV 다운로드
+    // 1) 사진 포함 HTML 리포트 다운로드 (브라우저에서 바로 열거나 엑셀에서 열면 사진까지 그대로 표시)
+    function downloadPhotoReportHTML() {
+      const exportList = getFilteredHistoryList();
+      if (exportList.length === 0) {
+        showToast('선택된 기간/조건에 다운로드할 이력이 없습니다.');
+        return;
+      }
+
+      const startVal = document.getElementById('historyStartDate')?.value || '';
+      const endVal = document.getElementById('historyEndDate')?.value || '';
+      const periodText = (startVal || endVal) ? `${startVal || '처음'} ~ ${endVal || '현재'}` : '전체 기간';
+      const suffix = (startVal || endVal) ? `${startVal || 'start'}_${endVal || 'end'}` : formatDateYMD(Date.now());
+
+      const rowsHtml = exportList.map((c, idx) => {
+        const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
+        const statusColor = c.status === 'waiting' ? '#dc2626' : c.status === 'in_progress' ? '#2563eb' : '#059669';
+        const durMin = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
+        const callImgHtml = c.callPhoto
+          ? `<img src="${c.callPhoto}" width="180" style="max-width:180px; max-height:135px; border-radius:6px; border:1px solid #cbd5e1;" />`
+          : `<span style="color:#94a3b8;">없음</span>`;
+        const actionImgHtml = c.actionPhoto
+          ? `<img src="${c.actionPhoto}" width="180" style="max-width:180px; max-height:135px; border-radius:6px; border:1px solid #cbd5e1;" />`
+          : `<span style="color:#94a3b8;">없음</span>`;
+
+        return `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td>${escapeHtml(formatDateTime(c.createdAt))}</td>
+            <td><strong>${escapeHtml(c.line)}</strong><br/>${escapeHtml(c.process)}</td>
+            <td>${escapeHtml(c.typeLabel)}</td>
+            <td>${escapeHtml((c.symptoms || []).join(', '))}${c.memo ? `<br/><span style="color:#475569;">${escapeHtml(c.memo)}</span>` : ''}</td>
+            <td style="text-align:center;">${escapeHtml(c.caller || '-')}</td>
+            <td style="text-align:center; padding:6px;">${callImgHtml}</td>
+            <td style="text-align:center; font-weight:bold; color:${statusColor};">${statusKr}</td>
+            <td style="text-align:center;">${escapeHtml(c.responder || '-')}</td>
+            <td>${escapeHtml(c.actionNote || '-')}</td>
+            <td style="text-align:center; padding:6px;">${actionImgHtml}</td>
+            <td>${c.completedAt ? escapeHtml(formatDateTime(c.completedAt)) : '-'}</td>
+            <td style="text-align:center;">${escapeHtml(durMin)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const reportHtml = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>안돈 조치 이력 리포트 (${escapeHtml(periodText)})</title>
+<style>
+  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #0f172a; margin: 24px; }
+  h1 { font-size: 20px; margin-bottom: 6px; }
+  .meta { font-size: 12px; color: #475569; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background-color: #1e293b; color: #ffffff; padding: 10px 8px; border: 1px solid #cbd5e1; white-space: nowrap; }
+  td { padding: 8px; border: 1px solid #cbd5e1; vertical-align: middle; }
+  tr:nth-child(even) { background-color: #f8fafc; }
+  @media print {
+    body { margin: 8mm; }
+    .no-print { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <div>
+      <h1>스마트 모바일 안돈(Andon) 조치 이력 리포트</h1>
+      <div class="meta">조회 기간: <strong>${escapeHtml(periodText)}</strong> | 총 건수: <strong>${exportList.length}건</strong> | 출력일시: ${escapeHtml(formatDateTime(Date.now()))}</div>
+    </div>
+    <button class="no-print" onclick="window.print()" style="padding:8px 14px; background:#2563eb; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">인쇄 / PDF 저장</button>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>발생일시</th>
+        <th>라인 / 공정</th>
+        <th>호출유형</th>
+        <th>증상 및 상세내용</th>
+        <th>호출자</th>
+        <th>발생 시 사진</th>
+        <th>상태</th>
+        <th>담당자</th>
+        <th>조치내용</th>
+        <th>조치 후 사진</th>
+        <th>완료일시</th>
+        <th>소요시간</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+</body>
+</html>`;
+
+      const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `andon_photo_report_${suffix}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`사진 포함 리포트 다운로드 완료 (${exportList.length}건)`);
+    }
+
+    // 2) 텍스트 전용 CSV 다운로드
     function downloadCSV() {
-      const periodCalls = getPeriodFilteredCalls();
-      const keyword = (document.getElementById('historySearch').value || '').trim().toLowerCase();
-      const statusFilter = document.getElementById('historyStatusFilter').value;
-
-      const exportList = periodCalls.filter((c) => {
-        if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
-        if (keyword) {
-          const hay = `${c.line} ${c.process} ${c.typeLabel} ${(c.symptoms || []).join(' ')} ${c.memo} ${c.caller} ${c.responder} ${c.actionNote}`.toLowerCase();
-          if (!hay.includes(keyword)) return false;
-        }
-        return true;
-      });
-
+      const exportList = getFilteredHistoryList();
       if (exportList.length === 0) {
         showToast('선택된 기간/조건에 다운로드할 이력이 없습니다.');
         return;
@@ -1876,6 +2088,7 @@ service cloud.firestore {
     function openSettingsModal(tab = 'lines') {
       renderLineManager();
       renderTagManager();
+      document.getElementById('alarmRepeatSelect').value = String(alarmRepeatSeconds);
       switchSettingsTab(tab);
       document.getElementById('settingsModal').classList.remove('hidden');
     }
