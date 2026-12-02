@@ -592,7 +592,7 @@ service cloud.firestore {
     // [여기만 수정하세요] 본인의 Firebase 설정값을 아래에 붙여넣으세요.
     // 비워두면 오류 없이 '로컬 데모 모드(브라우저 저장)'로 자동 실행됩니다.
     // =========================================================================
-    const firebaseConfig = {
+   const firebaseConfig = {
       apiKey: "AIzaSyD-xxxxxxxxxxxxxxxxxxxx",
       authDomain: "m-andon.firebaseapp.com",
       projectId: "m-andon",
@@ -600,6 +600,7 @@ service cloud.firestore {
       messagingSenderId: "123456789012",
       appId: "1:123456789012:web:abcdef123456"
     };
+
     // =========================================================================
 
     const CALL_TYPES = [
@@ -2022,16 +2023,14 @@ service cloud.firestore {
           const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
           const durMin = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
           const symptomsStr = (c.symptoms || []).map(s => `#${s}`).join(', ');
-          const detailText = [symptomsStr, c.memo].filter(Boolean).join('
-') || '-';
+          const detailText = [symptomsStr, c.memo].filter(Boolean).join('\n') || '-';
           const hasAnyPhoto = Boolean(c.callPhoto || c.actionPhoto);
 
           const row = ws.getRow(rowNumber);
           row.values = [
             idx + 1,
             formatDateTime(c.createdAt),
-            `${c.line}
-${c.process}`,
+            `${c.line}\n${c.process}`,
             c.typeLabel,
             detailText,
             c.caller || '-',
