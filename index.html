@@ -91,22 +91,101 @@
     .escalation-pulse {
       animation: escalationPulse 1.3s infinite;
     }
-    /* TV 키오스크 전체화면 모드 */
+    /* TV 키오스크 전체화면 모드 (모니터 100% 꽉 채움) */
+    body.tv-kiosk {
+      height: 100vh !important;
+      min-height: 100vh !important;
+      width: 100vw !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
     body.tv-kiosk header,
     body.tv-kiosk #plantInfoStrip,
     body.tv-kiosk #boardFilterBar,
     body.tv-kiosk nav.md\:hidden {
       display: none !important;
     }
-    body.tv-kiosk main {
-      max-width: 100% !important;
-      padding: 1rem 1.5rem 2rem 1.5rem !important;
+    body.tv-kiosk #tvKioskBar {
+      display: flex !important;
+      flex-shrink: 0 !important;
+      padding: 0.75rem 1.75rem !important;
     }
     body.tv-kiosk #urgentAlarmBanner {
       top: 0 !important;
+      flex-shrink: 0 !important;
     }
-    body.tv-kiosk #tvKioskBar {
+    body.tv-kiosk main {
+      width: 100% !important;
+      max-width: 100% !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      padding: 1rem 1.75rem 1.25rem 1.75rem !important;
       display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
+    body.tv-kiosk #tab-board {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 1rem !important;
+    }
+    body.tv-kiosk #tab-board > * {
+      margin-top: 0 !important;
+    }
+    /* KPI & 라인 가동 현황 TV 스케일업 */
+    body.tv-kiosk #tab-board > div:nth-child(1) {
+      flex-shrink: 0 !important;
+      gap: 1rem !important;
+    }
+    body.tv-kiosk #tab-board > div:nth-child(1) > div {
+      padding: 1.25rem 1.5rem !important;
+    }
+    body.tv-kiosk #boardWaitingCount,
+    body.tv-kiosk #boardProgressCount,
+    body.tv-kiosk #boardCompletedTodayCount,
+    body.tv-kiosk #boardAvgTimeToday {
+      font-size: 3rem !important;
+      line-height: 1 !important;
+    }
+    body.tv-kiosk #lineOperationalGrid {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+      gap: 0.85rem !important;
+    }
+    body.tv-kiosk #lineOperationalGrid button {
+      padding: 1rem 1.15rem !important;
+    }
+    /* 하단 2단 영역(실시간 발생 현황 + 최근 조치완료)이 남은 세로 화면 100% 채움 */
+    body.tv-kiosk #tab-board > div.lg\:grid-cols-12 {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      align-items: stretch !important;
+      gap: 1.25rem !important;
+    }
+    body.tv-kiosk #tab-board > div.lg\:grid-cols-12 > div.lg\:col-span-8 {
+      display: flex !important;
+      flex-direction: column !important;
+      min-height: 0 !important;
+      height: 100% !important;
+    }
+    body.tv-kiosk #activeCallsList {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      align-content: stretch !important;
+    }
+    body.tv-kiosk #tab-board > div.lg\:grid-cols-12 > div.lg\:col-span-4 {
+      display: flex !important;
+      flex-direction: column !important;
+      min-height: 0 !important;
+      height: 100% !important;
+    }
+    body.tv-kiosk #recentCompletedList {
+      flex: 1 1 0% !important;
+      max-height: none !important;
+      overflow-y: auto !important;
     }
     /* QR 코드 인쇄 전용 스타일 */
     @media print {
@@ -2297,8 +2376,10 @@ service cloud.firestore {
       if (!isDarkTheme) {
         toggleDarkTheme();
       }
-      if (document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
+      const docEl = document.documentElement;
+      const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+      if (reqFs) {
+        try { Promise.resolve(reqFs.call(docEl)).catch(() => {}); } catch (e) {}
       }
       showToast('📺 현장 TV 전용 전체화면 모드로 전환되었습니다.');
     }
