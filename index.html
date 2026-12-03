@@ -3,3307 +3,733 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>스마트 모바일 안돈 (4개 공장 통합·별도 운영)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>스마트 안돈 - 실시간 현황판 (라인 가동 애니메이션)</title>
   <style>
-    * { -webkit-tap-highlight-color: transparent; }
+    :root {
+      --bg: #f1f5f9;
+      --header-bg: #0f172a;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --primary: #1d4ed8;
+      --red: #ef4444;
+      --red-dark: #dc2626;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --green-bg: #dcfce7;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
-      background-color: #f1f5f9;
-      overscroll-behavior-y: none;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
     }
-    @keyframes pulseBorder {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); border-color: #ef4444; }
-      50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); border-color: #fca5a5; }
+    header {
+      background: var(--header-bg);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25);
     }
-    .waiting-pulse {
-      animation: pulseBorder 1.8s infinite;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
-    body.tv-dark { background-color: #0b1120; color: #f8fafc; }
-    body.tv-dark .pc-card { background-color: #1e293b; border-color: #334155; color: #f8fafc; }
-    body.tv-dark .pc-subtext { color: #94a3b8; }
-    body.tv-dark .pc-memo { background-color: #0f172a; border-color: #334155; color: #e2e8f0; }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #ef4444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .plant-select {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .status-pill {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #4ade80;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .clock-txt {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: #1e293b;
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: #dc2626;
+      color: #fff;
+    }
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .plant-banner {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .plant-badge {
+      background: #2563eb;
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-weight: 800;
+      font-size: 12px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 820px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi-card {
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .kpi-card.red { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+    .kpi-card.blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; }
+    .kpi-card.white { background: #fff; border: 1px solid var(--line); color: var(--text); }
+    .kpi-title { font-size: 13px; font-weight: 800; }
+    .kpi-sub { font-size: 11px; opacity: 0.85; margin-top: 3px; }
+    .kpi-num { font-size: 32px; font-weight: 900; }
+
+    .filter-bar {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active-dark { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .chip.active-blue { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 라인별 가동중 애니메이션 카드 그리드 */
+    .line-status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .line-run-card {
+      position: relative;
+      overflow: hidden;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 13px 15px;
+      background: #ffffff;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .line-run-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+    }
+    .line-run-card.running {
+      border-color: #86efac;
+      background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+    }
+    .line-run-card.alert-waiting {
+      border-color: #fca5a5;
+      background: linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
+    }
+    .line-run-card.alert-working {
+      border-color: #93c5fd;
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+    }
+    .line-run-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .line-run-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .running .line-run-badge { background: #dcfce7; color: #15803d; }
+    .alert-waiting .line-run-badge { background: #fee2e2; color: #b91c1c; }
+    .alert-working .line-run-badge { background: #dbeafe; color: #1d4ed8; }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .running .pulse-dot { animation: runPulse 1.5s infinite ease-in-out; }
+    .alert-waiting .pulse-dot { animation: urgentBlink 0.85s infinite alternate; }
+
+    .conveyor-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .running .conveyor-bar {
+      position: absolute;
+      top: 0;
+      left: -45%;
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4ade80, #16a34a);
+      animation: flowBar 2.1s linear infinite;
+    }
+    .alert-waiting .conveyor-bar { width: 100%; left: 0; background: #ef4444; }
+    .alert-working .conveyor-bar { width: 100%; left: 0; background: #3b82f6; }
+
+    .line-run-sub {
+      margin-top: 7px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    @keyframes runPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.5; }
+    }
+    @keyframes urgentBlink {
+      0% { opacity: 1; }
+      100% { opacity: 0.25; }
+    }
+    @keyframes flowBar {
+      0% { left: -45%; }
+      100% { left: 100%; }
+    }
+
+    .board-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      min-height: 220px;
+    }
+    .empty-ok {
+      text-align: center;
+      padding: 34px 12px;
+    }
+    .empty-ok-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #22c55e;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+    .call-card {
+      border: 1.5px solid #fecaca;
+      background: #fef2f2;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .call-card.working {
+      border-color: #bfdbfe;
+      background: #eff6ff;
+    }
+    .btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-red { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .btn-blue { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .btn-green { background: #16a34a; border-color: #16a34a; color: #fff; }
+
+    .recent-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .recent-item {
+      border-bottom: 1px solid #f1f5f9;
+      padding: 10px 0;
+      font-size: 12px;
+    }
+    .recent-item:last-child { border-bottom: none; }
+    .form-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+    .form-grid select, .form-grid input {
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      font-size: 13px;
+    }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
-<body class="text-slate-900 min-h-screen flex flex-col transition-colors duration-200">
-
-  <!-- 첫 시작 공장 선택 게이트웨이 모달 -->
-  <div id="plantGatewayModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white text-slate-900 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
-      <div class="bg-slate-900 text-white px-6 py-5">
-        <div class="text-[11px] font-bold text-blue-400 uppercase tracking-wider">PLANT GATEWAY</div>
-        <h2 class="text-lg font-extrabold mt-0.5">운영할 공장을 선택하세요</h2>
-        <p class="text-xs text-slate-300 mt-1">공장별로 라인·공정 순서, 호출 현황, 이력 및 Teams 설정이 독립 운영됩니다.</p>
-      </div>
-      <div id="gatewayPlantGrid" class="p-5 grid grid-cols-2 gap-3">
-        <button type="button" data-gateway-plant="화성공장" onclick="selectGatewayPlant('화성공장')" class="gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
-          <div class="text-base font-extrabold text-slate-900 group-hover:text-blue-700">🏭 화성공장</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">FEM · PEM · AAF · 캐리어</div>
-        </button>
-        <button type="button" data-gateway-plant="울산공장" onclick="selectGatewayPlant('울산공장')" class="gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
-          <div class="text-base font-extrabold text-slate-900 group-hover:text-blue-700">🏭 울산공장</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">울산 라인 독립 운영</div>
-        </button>
-        <button type="button" data-gateway-plant="서산공장" onclick="selectGatewayPlant('서산공장')" class="gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
-          <div class="text-base font-extrabold text-slate-900 group-hover:text-blue-700">🏭 서산공장</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">서산 라인 독립 운영</div>
-        </button>
-        <button type="button" data-gateway-plant="전주공장" onclick="selectGatewayPlant('전주공장')" class="gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group">
-          <div class="text-base font-extrabold text-slate-900 group-hover:text-blue-700">🏭 전주공장</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">전주 라인 독립 운영</div>
-        </button>
-      </div>
-      <!-- 공장 입장 패스워드 입력 및 변경 영역 -->
-      <div class="px-5 pb-4 pt-1 border-t border-slate-100 space-y-2.5 bg-slate-50/60">
-        <div>
-          <label for="gatewayPasswordInput" class="block text-xs font-bold text-slate-700 mb-1">공장 입장 패스워드 (초기: 0000)</label>
-          <input id="gatewayPasswordInput" type="password" inputmode="numeric" autocomplete="off" placeholder="패스워드를 입력하세요 (초기 0000)" onkeydown="if(event.key==='Enter') confirmGatewayPlantSelection()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <p id="gatewayPasswordError" class="hidden text-[11px] font-bold text-red-600 mt-1">패스워드가 일치하지 않습니다. 다시 입력해 주세요.</p>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🔔</div>
+      <div>
+        <div class="brand-title">
+          <span>스마트 안돈</span>
+          <select id="plantSelect" class="plant-select" onchange="changePlant(this.value)">
+            <option value="화성공장">화성공장</option>
+            <option value="울산공장">울산공장</option>
+            <option value="서산공장">서산공장</option>
+            <option value="전주공장">전주공장</option>
+          </select>
+          <span class="status-pill">● 실시간 가동 모니터링</span>
         </div>
-
-        <div class="flex items-center justify-between gap-2 pt-0.5">
-          <button type="button" onclick="toggleGatewayPwChange()" class="text-[11px] font-bold text-blue-600 hover:underline">🔑 패스워드 변경</button>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="closePlantGateway()" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">취소</button>
-            <button type="button" onclick="confirmGatewayPlantSelection()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-xs transition">입장하기</button>
-          </div>
-        </div>
-
-        <div id="gatewayPwChangePanel" class="hidden mt-2 p-3 rounded-xl bg-white border border-slate-200 space-y-2 text-xs">
-          <div class="font-extrabold text-slate-800">공장 선택 패스워드 변경</div>
-          <input id="currentPwInput" type="password" placeholder="현재 패스워드" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="newPwInput" type="password" placeholder="새 패스워드 (4자리 이상)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
-            <input id="confirmNewPwInput" type="password" placeholder="새 패스워드 확인" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
-          </div>
-          <div class="flex items-center justify-between pt-1">
-            <button type="button" onclick="resetPlantPasswordToDefault()" class="text-[11px] text-slate-400 hover:text-red-500 font-semibold">초기화(0000)</button>
-            <button type="button" onclick="saveNewPlantPassword()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">패스워드 저장</button>
-          </div>
-        </div>
+        <div class="clock-txt" id="clockTxt"></div>
       </div>
     </div>
-  </div>
 
-
-  <!-- 상단 헤더 -->
-  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-lg border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 lg:px-6 py-3 flex items-center justify-between gap-3">
-      <!-- 좌측 로고 & 공장 선택기 & 상태 -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center shrink-0 shadow-md shadow-red-600/30">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-base lg:text-lg font-extrabold tracking-tight truncate">스마트 안돈</h1>
-
-            <!-- 4개 공장 선택 드롭다운 (화성/울산/서산/전주 독립 운영) -->
-            <div class="relative inline-flex items-center">
-              <select id="plantSelect" onchange="onPlantChange()" title="운영할 공장 선택 (공장별 데이터·라인·Teams 독립 운영)" class="rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold px-2.5 py-1 pr-6 border border-blue-400/50 focus:outline-none focus:ring-2 focus:ring-blue-300 cursor-pointer shadow-xs">
-                <option value="화성공장">🏭 화성공장</option>
-                <option value="울산공장">🏭 울산공장</option>
-                <option value="서산공장">🏭 서산공장</option>
-                <option value="전주공장">🏭 전주공장</option>
-              </select>
-            </div>
-
-            <button id="dbStatusBadge" onclick="openFirebaseGuide()" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition shrink-0">
-              <span id="dbStatusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-              <span id="dbStatusText">로컬 데모 모드</span>
-            </button>
-            <button id="teamsStatusBadge" onclick="openSettingsModal('teams')" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 transition shrink-0">
-              <span id="teamsStatusDot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-              <span id="teamsStatusText">Teams 미연동</span>
-            </button>
-          </div>
-          <p id="headerLiveClock" class="hidden sm:block text-[11px] text-slate-400 font-mono mt-0.5"></p>
-        </div>
-      </div>
-
-      <!-- PC 전용 상단 탭 네비게이션 -->
-      <nav class="hidden md:flex items-center gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
-        <button onclick="switchTab('call')" id="top-nav-call" class="px-4 py-2 rounded-lg text-xs font-bold transition bg-red-600 text-white shadow-sm">
-          🚨 안돈 호출
-        </button>
-        <button onclick="switchTab('board')" id="top-nav-board" class="relative px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">
-          <span>📺 실시간 현황판</span>
-          <span id="topNavBadgeCount" class="hidden px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px] font-black">0</span>
-        </button>
-        <button onclick="switchTab('stats')" id="top-nav-stats" class="px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
-          📊 이력 / 통계
-        </button>
-      </nav>
-
-      <!-- 우측 컨트롤 버튼들 -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="darkThemeBtn" onclick="toggleDarkTheme()" title="현황판 다크/라이트 테마 전환" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
-          <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
-          </svg>
-          <svg id="sunIcon" class="w-5 h-5 hidden text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-          </svg>
-        </button>
-
-        <button id="soundToggleBtn" onclick="toggleSound()" title="알림음 및 음성안내 켜기/끄기" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
-          <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
-          </svg>
-          <svg id="soundOffIcon" class="w-5 h-5 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l2.25-2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
-          </svg>
-        </button>
-
-        <button onclick="openSettingsModal('lines')" title="라인/공정/태그/Teams 연동 설정" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-        </button>
-      </div>
+    <div class="nav-tabs">
+      <button class="nav-btn" id="tabCallBtn" onclick="switchView('call')">🚨 안돈 호출</button>
+      <button class="nav-btn active" id="tabBoardBtn" onclick="switchView('board')">📺 실시간 현황판</button>
     </div>
   </header>
 
-  <!-- 미접수(대기중) 호출 있을 때 상단 고정 긴급 경고 알람 배너 -->
-  <div id="urgentAlarmBanner" class="hidden sticky top-[61px] z-20 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white shadow-lg border-b border-red-400">
-    <div class="max-w-7xl mx-auto px-4 lg:px-6 py-2.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="inline-flex h-3 w-3 rounded-full bg-white animate-ping shrink-0"></span>
-        <div class="min-w-0">
-          <div id="urgentBannerTitle" class="text-xs sm:text-sm font-black truncate">🚨 미접수 안돈 호출 대기중!</div>
-          <div id="urgentBannerSub" class="text-[11px] text-red-100 truncate">담당자 접수 처리 전까지 15초마다 경고 알람이 반복됩니다.</div>
-        </div>
+  <div class="wrap">
+    <div class="plant-banner">
+      <div>
+        <span class="plant-badge" id="bannerPlant">화성공장</span>
+        <span style="margin-left:8px;">라인별 가동 상태 애니메이션 및 실시간 안돈 호출 현황판</span>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="switchTab('board')" class="px-3 py-1.5 rounded-lg bg-white text-red-700 hover:bg-red-50 text-xs font-extrabold shadow-xs transition">
-          현황판 이동
-        </button>
-        <button onclick="muteCurrentWaitingAlarm()" id="muteWaitingBtn" class="px-2.5 py-1.5 rounded-lg bg-red-800/80 hover:bg-red-900 text-red-100 text-xs font-bold border border-red-400/40 transition">
-          알람 일시정지
-        </button>
+      <div>
+        <button class="btn" onclick="simulateCall()">+ 테스트 호출 발생</button>
       </div>
     </div>
-  </div>
 
-  <!-- 메인 콘텐츠 -->
-  <main class="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-6 pt-5 pb-24 md:pb-10">
-
-    <!-- 현재 운영 공장 표시 띠 (모바일/PC 공통) -->
-    <div class="mb-4 flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white/80 pc-card border border-slate-200/80 text-xs shadow-2xs">
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white font-extrabold text-[11px]" id="activePlantBadge">화성공장</span>
-        <button type="button" onclick="openPlantGateway()" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] border border-slate-300 transition">공장 변경</button>
-        <span class="pc-subtext text-slate-600 font-medium">선택된 공장의 호출·이력·라인·Teams 설정만 별도로 운영됩니다.</span>
-      </div>
-      <span class="hidden sm:inline text-[11px] pc-subtext text-slate-400">공장별 전용 링크: <code id="plantLinkHint" class="font-mono">?plant=화성공장</code></span>
-    </div>
-
-    <!-- 탭 1: 안돈 호출 (작업자용) -->
-    <section id="tab-call" class="max-w-xl mx-auto space-y-4">
-      <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold">1. 발생 위치 선택 (<span id="callPlantLabel" class="text-blue-600">화성공장</span>)</h2>
-          <button onclick="openSettingsModal('lines')" class="text-xs font-semibold text-blue-600 hover:underline">+ 라인/공정 편집</button>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold pc-subtext text-slate-500 mb-1">라인</label>
-            <select id="callLineSelect" onchange="onCallLineChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold pc-subtext text-slate-500 mb-1">세부 공정</label>
-            <select id="callProcessSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
-          </div>
-        </div>
-      </div>
-
-      <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold">2. 호출 유형 선택</h2>
-          <button onclick="openSettingsModal('teams')" class="text-xs font-semibold text-indigo-600 hover:underline">Teams 담당채널 설정</button>
-        </div>
-        <div id="callTypeGrid" class="grid grid-cols-2 gap-2.5"></div>
-      </div>
-
-      <div class="pc-card bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold">3. 증상 선택 · 내용 · 사진 첨부</h2>
-          <button onclick="openSettingsModal('tags')" class="text-xs font-semibold text-blue-600 hover:underline">+ 태그 편집</button>
-        </div>
-        <div id="symptomTags" class="flex flex-wrap gap-1.5"></div>
-        <textarea id="callMemo" rows="2" placeholder="추가 전달 사항을 입력하세요 (선택)" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
-        <input id="callerName" type="text" placeholder="호출자 이름 (선택, 예: 홍길동)" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-
-        <!-- 호출 시 사진 첨부 영역 -->
-        <div class="pt-1">
-          <input id="callPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelect(event, 'call')" />
-          <div id="callPhotoDropzone" onclick="document.getElementById('callPhotoInput').click()" class="cursor-pointer rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/80 hover:bg-blue-50/40 px-4 py-3 flex items-center justify-center gap-2 text-slate-600 transition">
-            <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
-            </svg>
-            <span class="text-xs font-bold">현장 사진 촬영 / 이미지 첨부 (선택)</span>
-          </div>
-          <div id="callPhotoPreviewBox" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
-            <img id="callPhotoPreviewImg" src="" alt="첨부 미리보기" class="w-full max-h-48 object-contain mx-auto" />
-            <button type="button" onclick="clearPhoto('call')" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/70 hover:bg-red-600 text-white text-xs font-bold transition">✕ 삭제</button>
-          </div>
-        </div>
-      </div>
-
-      <button onclick="submitAndonCall()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 active:scale-[0.98] text-white font-extrabold text-lg shadow-lg shadow-red-600/30 transition flex items-center justify-center gap-2">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-        </svg>
-        <span id="submitCallBtnText">화성공장 안돈 호출 발신</span>
-      </button>
-    </section>
-
-    <!-- 탭 2: 실시간 현황판 -->
-    <section id="tab-board" class="hidden space-y-5">
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-2xl p-4 bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-md shadow-red-500/20 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold text-red-100">대기중 (긴급)</div>
-            <div class="text-[11px] text-red-100/80 mt-0.5">즉시 접수 필요</div>
-          </div>
-          <div id="boardWaitingCount" class="text-3xl lg:text-4xl font-black">0</div>
-        </div>
-
-        <div class="rounded-2xl p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/20 flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold text-blue-100">조치중</div>
-            <div class="text-[11px] text-blue-100/80 mt-0.5">담당자 대응 진행</div>
-          </div>
-          <div id="boardProgressCount" class="text-3xl lg:text-4xl font-black">0</div>
-        </div>
-
-        <div class="pc-card rounded-2xl p-4 bg-white border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold text-emerald-600">오늘 조치완료</div>
-            <div class="text-[11px] pc-subtext text-slate-400 mt-0.5">정상 복구 건수</div>
-          </div>
-          <div id="boardCompletedTodayCount" class="text-3xl lg:text-4xl font-black text-emerald-600">0</div>
-        </div>
-
-        <div class="pc-card rounded-2xl p-4 bg-white border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <div class="text-xs font-bold text-slate-600 pc-subtext">오늘 평균 조치</div>
-            <div class="text-[11px] pc-subtext text-slate-400 mt-0.5">발생~완료 소요</div>
-          </div>
-          <div id="boardAvgTimeToday" class="text-2xl lg:text-3xl font-black text-slate-800 pc-card border-0 p-0">-</div>
-        </div>
-      </div>
-
-      <div class="pc-card bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-        <div id="boardLineFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
-        <div id="boardTypeFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div class="lg:col-span-8 space-y-3">
-          <div class="flex items-center justify-between px-1">
-            <h2 class="text-sm font-extrabold flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
-              <span><span id="boardPlantTitle">화성공장</span> 실시간 발생 현황</span>
-            </h2>
-            <span class="text-[11px] pc-subtext text-slate-400">사진 클릭 시 원본 확대</span>
-          </div>
-          <div id="activeCallsList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
-        </div>
-
-        <div class="lg:col-span-4 pc-card bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-          <button onclick="toggleRecentCompleted()" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50/10 transition border-b border-slate-100/20">
-            <span class="text-sm font-extrabold flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>최근 조치완료 (<span id="recentCompletedCount">0</span>)</span>
-            </span>
-            <svg id="recentChevron" class="w-4 h-4 text-slate-400 transition-transform lg:rotate-180" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-            </svg>
-          </button>
-          <div id="recentCompletedList" class="hidden lg:block divide-y divide-slate-100 max-h-[640px] overflow-y-auto"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 탭 3: 이력 및 통계 -->
-    <section id="tab-stats" class="hidden max-w-5xl mx-auto space-y-4">
-      <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold"><span id="statsPlantTitle" class="text-blue-600">화성공장</span> 조회 기간 설정</h3>
-          <span id="periodSummaryLabel" class="text-xs font-bold text-blue-600">전체 기간</span>
-        </div>
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div id="periodPresetBtns" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            <button type="button" data-preset="all" onclick="setDatePreset('all')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">전체</button>
-            <button type="button" data-preset="today" onclick="setDatePreset('today')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">오늘</button>
-            <button type="button" data-preset="7d" onclick="setDatePreset('7d')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">최근 7일</button>
-            <button type="button" data-preset="30d" onclick="setDatePreset('30d')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">최근 30일</button>
-            <button type="button" data-preset="month" onclick="setDatePreset('month')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition">이번 달</button>
-          </div>
-          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:w-72">
-            <input id="historyStartDate" type="date" onchange="onCustomDateChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-700 px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <span class="text-xs font-bold text-slate-400">~</span>
-            <input id="historyEndDate" type="date" onchange="onCustomDateChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 text-slate-700 px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-3 gap-3">
-        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
-          <div id="kpiTotalLabel" class="text-xs font-semibold pc-subtext text-slate-500">기간 총 발생</div>
-          <div id="kpiTotalPeriod" class="text-2xl sm:text-3xl font-black mt-1">0</div>
-        </div>
-        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
-          <div class="text-xs font-semibold pc-subtext text-slate-500">미조치</div>
-          <div id="kpiOpenPeriod" class="text-2xl sm:text-3xl font-black text-red-600 mt-1">0</div>
-        </div>
-        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
-          <div class="text-xs font-semibold pc-subtext text-slate-500">평균 조치</div>
-          <div id="kpiAvgTime" class="text-2xl sm:text-3xl font-black text-blue-600 mt-1">-</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-3">유형별 발생 비중 <span class="text-slate-400 font-normal">(선택 기간)</span></h3>
-          <div id="statsByType" class="space-y-2.5"></div>
-        </div>
-        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
-          <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-3">라인별 발생 건수 <span class="text-slate-400 font-normal">(선택 기간)</span></h3>
-          <div id="statsByLine" class="space-y-2.5"></div>
-        </div>
-      </div>
-
-      <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 class="text-sm font-bold">이력 목록 (<span id="historyFilteredCount">0</span>건)</h3>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button onclick="openManualAddModal()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
-              + 이력 추가
-            </button>
-            <button onclick="downloadPhotoExcel()" title="첨부된 발생/조치 사진이 셀 안에 삽입된 실제 엑셀(.xlsx) 다운로드" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-              📊 사진포함 엑셀(.xlsx)
-            </button>
-            <button onclick="downloadCSV()" title="텍스트 CSV 파일 다운로드" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-              CSV
-            </button>
-            <button onclick="deleteAllCalls()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold transition">
-              전체 삭제
-            </button>
-          </div>
-        </div>
-        <div class="flex gap-2">
-          <input id="historySearch" oninput="renderStatsAndHistory()" type="text" placeholder="라인, 공정, 증상, 담당자 검색..." class="flex-1 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <select id="historyStatusFilter" onchange="renderStatsAndHistory()" class="rounded-xl border border-slate-300 bg-slate-50 text-slate-700 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="ALL">전체 상태</option>
-            <option value="waiting">대기중</option>
-            <option value="in_progress">조치중</option>
-            <option value="completed">조치완료</option>
+    <div id="viewCall" style="display:none;">
+      <div class="form-card">
+        <div class="panel-title">신규 안돈 호출 등록</div>
+        <div class="form-grid">
+          <select id="callLineSelect"></select>
+          <input type="text" id="callProcInput" placeholder="공정명 (예: 1라인, 멤버로딩)" />
+          <select id="callTypeSelect">
+            <option value="설비 고장">설비 고장</option>
+            <option value="자재 부족">자재 부족</option>
+            <option value="품질 이상">품질 이상</option>
+            <option value="안전 / 긴급">안전 / 긴급</option>
           </select>
+          <button class="btn btn-red" onclick="createCall()">안돈 호출 발송</button>
         </div>
-        <div id="historyList" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1"></div>
       </div>
-    </section>
-
-  </main>
-
-  <!-- 모바일 전용 하단 3단 탭 네비게이션 -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] safe-bottom">
-    <div class="max-w-lg mx-auto grid grid-cols-3">
-      <button onclick="switchTab('call')" id="nav-call" class="py-2.5 flex flex-col items-center gap-0.5 text-red-600 font-bold">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-        </svg>
-        <span class="text-[11px]">안돈 호출</span>
-      </button>
-
-      <button onclick="switchTab('board')" id="nav-board" class="relative py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-semibold">
-        <div class="relative">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-          </svg>
-          <span id="navBadgeCount" class="hidden absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center">0</span>
-        </div>
-        <span class="text-[11px]">실시간 현황판</span>
-      </button>
-
-      <button onclick="switchTab('stats')" id="nav-stats" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-semibold">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-        </svg>
-        <span class="text-[11px]">이력/통계</span>
-      </button>
     </div>
-  </nav>
 
-  <!-- 조치 접수 / 완료 모달 -->
-  <div id="actionModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white text-slate-900 w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 id="actionModalTitle" class="text-base font-extrabold text-slate-800">호출 접수</h3>
-        <button onclick="closeActionModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
-      </div>
-      <div class="p-5 overflow-y-auto space-y-3.5 flex-1">
-        <div id="actionModalInfo" class="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-600"></div>
+    <div class="kpi-grid">
+      <div class="kpi-card red">
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">담당자 이름 *</label>
-          <input id="actionResponder" type="text" placeholder="예: 김담당" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="kpi-title">대기중 (긴급)</div>
+          <div class="kpi-sub">즉시 접수 필요</div>
         </div>
-        <div id="actionNoteWrapper" class="hidden space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">조치 내용</label>
-            <textarea id="actionNote" rows="2" placeholder="예: 센서 리셋 및 체결부 점검 후 정상 가동" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">조치 완료 사진 첨부 (선택)</label>
-            <input id="actionPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelect(event, 'action')" />
-            <div onclick="document.getElementById('actionPhotoInput').click()" class="cursor-pointer rounded-xl border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50 hover:bg-emerald-50/40 px-3 py-2.5 flex items-center justify-center gap-2 text-slate-600 transition">
-              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
-              </svg>
-              <span class="text-xs font-bold">조치 후 사진 촬영 / 첨부</span>
-            </div>
-            <div id="actionPhotoPreviewBox" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
-              <img id="actionPhotoPreviewImg" src="" alt="조치 사진 미리보기" class="w-full max-h-40 object-contain mx-auto" />
-              <button type="button" onclick="clearPhoto('action')" class="absolute top-2 right-2 px-2 py-0.5 rounded-lg bg-black/70 hover:bg-red-600 text-white text-[11px] font-bold">✕ 삭제</button>
-            </div>
-          </div>
-        </div>
+        <div class="kpi-num" id="kpiWaiting">0</div>
       </div>
-      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex gap-2">
-        <button onclick="closeActionModal()" class="flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-bold text-sm">취소</button>
-        <button id="actionConfirmBtn" onclick="confirmActionModal()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">확인</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 사진 원본 라이트박스 뷰어 모달 -->
-  <div id="photoViewerModal" onclick="closePhotoViewer()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex flex-col items-center justify-center p-4">
-    <div onclick="event.stopPropagation()" class="max-w-3xl w-full bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl">
-      <div class="px-4 py-3 flex items-center justify-between border-b border-slate-800 text-white">
-        <span id="photoViewerCaption" class="text-xs font-bold">현장 첨부 사진</span>
-        <button onclick="closePhotoViewer()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">닫기 ✕</button>
-      </div>
-      <div class="p-2 bg-black flex items-center justify-center">
-        <img id="photoViewerImg" src="" alt="원본 사진" class="max-h-[78vh] w-auto object-contain rounded-lg" />
-      </div>
-    </div>
-  </div>
-
-  <!-- 이력 사진 및 상세 내용 수정 모달 -->
-  <div id="editHistoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white text-slate-900 w-full max-w-lg max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800"><span id="editHistoryPlantBadge" class="text-blue-600">화성공장</span> 이력 사진/내용 수정</h3>
-        <button type="button" onclick="closeEditHistoryModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
-      </div>
-      <div class="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
-        <div id="editHistorySummaryBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-700"></div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">호출자</label>
-            <input id="editCallerInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">담당자</label>
-            <input id="editResponderInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-
+      <div class="kpi-card blue">
         <div>
-          <label class="block font-bold text-slate-600 mb-1">상세 증상 / 메모</label>
-          <input id="editMemoInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="kpi-title">조치중</div>
+          <div class="kpi-sub">담당자 대응 진행</div>
         </div>
-
+        <div class="kpi-num" id="kpiWorking">0</div>
+      </div>
+      <div class="kpi-card white">
         <div>
-          <label class="block font-bold text-slate-600 mb-1">조치 내용</label>
-          <textarea id="editActionNoteInput" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+          <div class="kpi-title">오늘 조치완료</div>
+          <div class="kpi-sub">정상 복구 건수</div>
         </div>
-
-        <!-- 발생 시 사진 교체/삭제 -->
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-red-700">📷 발생 시 사진</span>
-            <div class="flex items-center gap-1.5">
-              <input id="editCallPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleEditPhotoSelect(event, 'call')" />
-              <button type="button" onclick="document.getElementById('editCallPhotoInput').click()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">사진 교체/선택</button>
-              <button type="button" onclick="removeEditPhoto('call')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-red-50 text-red-600 text-[11px] font-bold">삭제</button>
-            </div>
-          </div>
-          <div id="editCallPhotoPreviewWrap" class="hidden rounded-lg overflow-hidden border border-slate-200 bg-slate-950 p-1">
-            <img id="editCallPhotoPreviewImg" src="" alt="발생 사진" class="w-full max-h-40 object-contain mx-auto" />
-          </div>
-          <div id="editCallPhotoEmptyText" class="text-[11px] text-slate-400">등록된 발생 사진이 없습니다.</div>
-        </div>
-
-        <!-- 조치 후 사진 교체/삭제 -->
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-emerald-700">✅ 조치 후 사진</span>
-            <div class="flex items-center gap-1.5">
-              <input id="editActionPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleEditPhotoSelect(event, 'action')" />
-              <button type="button" onclick="document.getElementById('editActionPhotoInput').click()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">사진 교체/선택</button>
-              <button type="button" onclick="removeEditPhoto('action')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-red-50 text-red-600 text-[11px] font-bold">삭제</button>
-            </div>
-          </div>
-          <div id="editActionPhotoPreviewWrap" class="hidden rounded-lg overflow-hidden border border-slate-200 bg-slate-950 p-1">
-            <img id="editActionPhotoPreviewImg" src="" alt="조치 사진" class="w-full max-h-40 object-contain mx-auto" />
-          </div>
-          <div id="editActionPhotoEmptyText" class="text-[11px] text-slate-400">등록된 조치 사진이 없습니다.</div>
-        </div>
+        <div class="kpi-num" style="color:#16a34a;" id="kpiDone">3</div>
       </div>
-      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex gap-2">
-        <button type="button" onclick="closeEditHistoryModal()" class="flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">취소</button>
-        <button type="button" onclick="saveEditedHistory()" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm">수정 내용 저장</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 이력 수동 추가 모달 -->
-  <div id="manualAddModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white text-slate-900 w-full max-w-md max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800"><span id="manualPlantLabel">화성공장</span> 이력 수동 추가</h3>
-        <button onclick="closeManualAddModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
-      </div>
-      <div class="p-5 overflow-y-auto space-y-3 flex-1 text-xs">
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">라인 *</label>
-            <select id="manualLine" onchange="onManualLineChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 font-bold"></select>
-          </div>
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">세부 공정 *</label>
-            <select id="manualProcess" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 font-bold"></select>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">호출 유형 *</label>
-            <select id="manualType" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 font-bold">
-              <option value="equipment">설비 고장</option>
-              <option value="material">자재 부족</option>
-              <option value="quality">품질 이상</option>
-              <option value="safety">안전 / 긴급</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">상태 *</label>
-            <select id="manualStatus" onchange="onManualStatusChange()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 font-bold">
-              <option value="completed">조치완료</option>
-              <option value="in_progress">조치중</option>
-              <option value="waiting">대기중</option>
-            </select>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">발생 일시 *</label>
-            <input id="manualCreatedAt" type="datetime-local" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2" />
-          </div>
-          <div id="manualCompletedWrapper">
-            <label class="block font-bold text-slate-600 mb-1">완료 일시</label>
-            <input id="manualCompletedAt" type="datetime-local" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2" />
-          </div>
-        </div>
+      <div class="kpi-card white">
         <div>
-          <label class="block font-bold text-slate-600 mb-1">상세 증상 / 내용</label>
-          <input id="manualMemo" type="text" placeholder="예: 체결기 토크 이상으로 재조정" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+          <div class="kpi-title">오늘 평균 조치</div>
+          <div class="kpi-sub">발생~완료 소요</div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">호출자</label>
-            <input id="manualCaller" type="text" placeholder="예: 홍길동" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-600 mb-1">담당자</label>
-            <input id="manualResponder" type="text" placeholder="예: 김담당" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
-          </div>
-        </div>
-        <div>
-          <label class="block font-bold text-slate-600 mb-1">조치 내용</label>
-          <textarea id="manualActionNote" rows="2" placeholder="예: 컨트롤러 리셋 및 테스트 완료" class="w-full rounded-xl border border-slate-300 px-3 py-2 resize-none"></textarea>
-        </div>
+        <div class="kpi-num" style="font-size:26px;" id="kpiAvg">39초</div>
       </div>
-      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex gap-2">
-        <button onclick="closeManualAddModal()" class="flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">취소</button>
-        <button onclick="submitManualCall()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs">DB에 저장</button>
+    </div>
+
+    <div class="filter-bar">
+      <div class="chip-group" id="lineChips"></div>
+      <div class="chip-group" id="typeChips"></div>
+    </div>
+
+    <div class="main-grid">
+      <div>
+        <div class="panel-title">
+          <span id="sectionTitle">🔴 화성공장 라인 가동 상태 및 실시간 발생 현황</span>
+          <span style="font-size:11px;color:#64748b;">라인 카드 클릭 시 해당 라인 필터링</span>
+        </div>
+
+        <!-- 라인별 가동중 애니메이션 카드 영역 -->
+        <div id="lineRunningGrid" class="line-status-grid"></div>
+
+        <div class="board-box" id="activeCallsBox"></div>
+      </div>
+
+      <div>
+        <div class="recent-box">
+          <div class="panel-title">
+            <span style="color:#16a34a;">● 최근 조치완료 (<span id="recentCount">3</span>)</span>
+          </div>
+          <div id="recentList"></div>
+        </div>
       </div>
     </div>
   </div>
-
-  <!-- 설정 관리 모달 (라인/공정 & 증상 태그·알람 & Teams 웹훅 연동) -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white text-slate-900 w-full max-w-lg max-h-[88vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800"><span id="settingsPlantLabel" class="text-blue-600">화성공장</span> 기준정보 · 알람 · Teams</h3>
-        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
-      </div>
-      <div class="grid grid-cols-3 border-b border-slate-200 text-xs font-bold">
-        <button id="settingsTabLines" onclick="switchSettingsTab('lines')" class="py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40">라인 / 공정</button>
-        <button id="settingsTabTags" onclick="switchSettingsTab('tags')" class="py-2.5 text-slate-500 border-b-2 border-transparent">태그 · 알람</button>
-        <button id="settingsTabTeams" onclick="switchSettingsTab('teams')" class="py-2.5 text-slate-500 border-b-2 border-transparent">Teams 연동</button>
-      </div>
-      <div class="p-5 overflow-y-auto space-y-4 flex-1">
-        <!-- 서브탭 1: 라인/공정 -->
-        <div id="settingsPanelLines" class="space-y-4">
-          <div class="flex gap-2">
-            <input id="newLineName" type="text" placeholder="새 라인 이름 (예: 사출 1라인)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <button onclick="addLine()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold shrink-0">추가</button>
-          </div>
-          <div id="lineManagerList" class="space-y-3"></div>
-        </div>
-
-        <!-- 서브탭 2: 증상 태그 & 반복 알람 -->
-        <div id="settingsPanelTags" class="hidden space-y-4">
-          <div class="p-3.5 rounded-xl border border-red-200 bg-red-50/60 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-red-700">🚨 미접수 호출 반복 경고 알람</span>
-              <select id="alarmRepeatSelect" onchange="changeAlarmInterval()" class="rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800">
-                <option value="10">10초마다 반복</option>
-                <option value="15" selected>15초마다 반복</option>
-                <option value="30">30초마다 반복</option>
-                <option value="60">1분마다 반복</option>
-                <option value="0">반복 끄기 (최초 1회만)</option>
-              </select>
-            </div>
-            <p class="text-[11px] text-slate-600">대기중(미접수) 호출이 있으면 담당자가 접수할 때까지 설정한 간격마다 비프음과 음성 안내가 반복 울립니다.</p>
-          </div>
-          <div id="tagManagerList" class="space-y-3"></div>
-        </div>
-
-        <!-- 서브탭 3: Microsoft Teams 웹훅 연동 (공장별 독립 저장) -->
-        <div id="settingsPanelTeams" class="hidden space-y-3.5 text-xs">
-          <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-extrabold text-indigo-900 text-sm"><span id="teamsPlantLabel">화성공장</span> Teams 자동 알림</span>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-indigo-700">
-                <input id="teamsEnabledCheckbox" type="checkbox" class="w-4 h-4 rounded accent-indigo-600" />
-                <span>연동 사용</span>
-              </label>
-            </div>
-            <p class="text-[11px] text-indigo-800 leading-relaxed">
-              현재 선택된 공장(<strong id="teamsPlantDesc">화성공장</strong>) 전용 Teams 웹훅 URL을 설정합니다. 다른 공장(울산/서산/전주)은 각 공장을 선택한 뒤 별도로 설정할 수 있습니다.
-            </p>
-          </div>
-
-          <div class="space-y-2.5">
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">공통(기본) Teams 웹훅 URL</label>
-              <input id="teamsUrlDefault" type="url" placeholder="https://... 또는 Power Automate 웹훅 URL" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <p class="text-[10px] text-slate-400 mt-0.5">* 유형별 전용 URL이 비어 있을 때 이 주소로 발송됩니다.</p>
-            </div>
-
-            <div class="border-t border-slate-200 pt-2.5 space-y-2.5">
-              <div class="font-extrabold text-slate-700">호출 유형별 지정 담당 채널 URL (선택)</div>
-
-              <div>
-                <label class="block font-bold text-red-600 mb-1">🔧 설비 고장 (예: 공무/보전팀 채널)</label>
-                <input id="teamsUrl_equipment" type="url" placeholder="공무팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500" />
-              </div>
-
-              <div>
-                <label class="block font-bold text-amber-700 mb-1">📦 자재 부족 (예: 자재/물류팀 채널)</label>
-                <input id="teamsUrl_material" type="url" placeholder="자재팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-
-              <div>
-                <label class="block font-bold text-purple-700 mb-1">🔍 품질 이상 (예: 품질관리팀 채널)</label>
-                <input id="teamsUrl_quality" type="url" placeholder="품질팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500" />
-              </div>
-
-              <div>
-                <label class="block font-bold text-rose-700 mb-1">🚨 안전 / 긴급 (예: 안전환경/관리자 채널)</label>
-                <input id="teamsUrl_safety" type="url" placeholder="안전관리자 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
-              </div>
-            </div>
-
-            <label class="flex items-center gap-2 pt-1 font-semibold text-slate-700 cursor-pointer">
-              <input id="teamsNotifyCompleteCheckbox" type="checkbox" class="w-4 h-4 rounded accent-indigo-600" />
-              <span>조치 완료 시에도 Teams 채널에 복구 알림 보내기</span>
-            </label>
-          </div>
-
-          <div class="flex gap-2 pt-1">
-            <button type="button" onclick="testTeamsWebhook()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
-              📨 테스트 메시지 발송
-            </button>
-            <button type="button" onclick="saveTeamsSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition">
-              💾 Teams 설정 저장
-            </button>
-          </div>
-        </div>
-      </div>
-      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-        <span>* 공장별 설정은 독립적으로 저장·공유됩니다.</span>
-        <button onclick="testVoiceAlert()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white font-bold hover:bg-slate-700">🔊 음성 테스트</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Firebase 연동 가이드 모달 -->
-  <div id="firebaseGuideModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
-    <div class="bg-white text-slate-900 w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-800">Firebase 실시간 연동 가이드</h3>
-        <button onclick="closeFirebaseGuide()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
-      </div>
-      <div class="p-5 overflow-y-auto space-y-3 text-xs text-slate-700 leading-relaxed">
-        <p id="guideCurrentState" class="p-3 rounded-xl bg-slate-100 font-semibold"></p>
-        <ol class="list-decimal pl-4 space-y-1.5">
-          <li><strong>Firebase 콘솔</strong>에서 프로젝트를 만들고 <strong>Firestore Database</strong>를 생성합니다.</li>
-          <li>프로젝트 설정에서 <strong>웹 앱(&lt;/&gt;)</strong>을 추가하고 <code>firebaseConfig</code> 값을 복사합니다.</li>
-          <li>이 <code>index.html</code> 파일을 메모장으로 열어 코드 하단의 <strong>[여기만 수정하세요]</strong> 영역에 값을 붙여넣고 저장합니다.</li>
-          <li>Firestore <strong>규칙(Rules)</strong> 탭에 아래 규칙을 붙여넣고 게시합니다.</li>
-        </ol>
-        <div class="relative">
-          <pre id="firestoreRulesCode" class="bg-slate-900 text-emerald-300 p-3 rounded-xl text-[11px] overflow-x-auto">rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /andon_calls/{docId} {
-      allow read, write: if true;
-    }
-    match /andon_config/{docId} {
-      allow read, write: if true;
-    }
-  }
-}</pre>
-          <button onclick="copyFirestoreRules()" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold">규칙 복사</button>
-        </div>
-      </div>
-      <div class="px-5 py-3 border-t border-slate-100 flex justify-end">
-        <button onclick="closeFirebaseGuide()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 토스트 알림 -->
-  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg border border-slate-700"></div>
-
-  <!-- Firebase SDK (Compat CDN) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-    // =========================================================================
-    // [여기만 수정하세요] 본인의 Firebase 설정값을 아래에 붙여넣으세요.
-    // 비워두면 오류 없이 '로컬 데모 모드(브라우저 저장)'로 자동 실행됩니다.
-    // =========================================================================
-   const firebaseConfig = {
-      apiKey: "AIzaSyD-xxxxxxxxxxxxxxxxxxxx",
-      authDomain: "m-andon.firebaseapp.com",
-      projectId: "m-andon",
-      storageBucket: "m-andon.firebasestorage.app",
-      messagingSenderId: "123456789012",
-      appId: "1:123456789012:web:abcdef123456"
+    const PLANT_LINES = {
+      '화성공장': ['FEM 조립라인', 'PEM 라인', 'AAF 라인', '사출라인'],
+      '울산공장': ['울산 FEM 라인', '울산 PEM 라인', '울산 모듈라인'],
+      '서산공장': ['서산 1라인', '서산 2라인'],
+      '전주공장': ['전주 1라인', '전주 2라인']
     };
+    const CALL_TYPES = ['전체 유형', '설비 고장', '자재 부족', '품질 이상', '안전 / 긴급'];
 
-    // =========================================================================
-
-    const PLANTS = ['화성공장', '울산공장', '서산공장', '전주공장'];
-
-    const CALL_TYPES = [
-      {
-        id: 'equipment',
-        label: '설비 고장',
-        bg: 'bg-red-50 border-red-200 text-red-700',
-        activeBg: 'bg-red-600 border-red-600 text-white shadow-md shadow-red-600/25',
-        badge: 'bg-red-100 text-red-700',
-        bar: 'bg-red-500'
-      },
-      {
-        id: 'material',
-        label: '자재 부족',
-        bg: 'bg-amber-50 border-amber-200 text-amber-800',
-        activeBg: 'bg-amber-500 border-amber-500 text-white shadow-md shadow-amber-500/25',
-        badge: 'bg-amber-100 text-amber-800',
-        bar: 'bg-amber-500'
-      },
-      {
-        id: 'quality',
-        label: '품질 이상',
-        bg: 'bg-purple-50 border-purple-200 text-purple-700',
-        activeBg: 'bg-purple-600 border-purple-600 text-white shadow-md shadow-purple-600/25',
-        badge: 'bg-purple-100 text-purple-700',
-        bar: 'bg-purple-500'
-      },
-      {
-        id: 'safety',
-        label: '안전 / 긴급',
-        bg: 'bg-rose-50 border-rose-200 text-rose-800',
-        activeBg: 'bg-rose-700 border-rose-700 text-white shadow-md shadow-rose-700/25',
-        badge: 'bg-rose-100 text-rose-800',
-        bar: 'bg-rose-600'
-      }
-    ];
-
-    const DEFAULT_TAGS = {
-      equipment: ['센서 이상', '에어 누설', '설비 정지', '체결기 불량', '컨베이어 멈춤'],
-      material: ['부품 결품', '자재 공급 요청', '이종 자재 혼입', '포장재 부족', '지게차 지원'],
-      quality: ['외관 불량', '치수 이탈', '조립 누락', '바코드 리딩 불가', '초물 검사 요청'],
-      safety: ['안전 사고/위험', '누유/바닥 미끄럼', '비상 정지', '화재/연기', '긴급 지원 요청']
-    };
-
-    const DEFAULT_LINES_BY_PLANT = {
-      '화성공장': [
-        { name: 'FEM 라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)', '4공정 (출하)'] },
-        { name: 'PEM 라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)'] },
-        { name: 'AAF 라인', processes: ['1공정 (조립)', '2공정 (기능검사)', '3공정 (포장)'] },
-        { name: '캐리어 라인', processes: ['사출 공정', '후가공', '최종 검사'] }
-      ],
-      '울산공장': [
-        { name: '울산 1라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)'] },
-        { name: '울산 2라인', processes: ['1공정 (조립)', '2공정 (검사)', '3공정 (출하)'] }
-      ],
-      '서산공장': [
-        { name: '서산 1라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)'] },
-        { name: '서산 2라인', processes: ['1공정 (조립)', '2공정 (검사)', '3공정 (출하)'] }
-      ],
-      '전주공장': [
-        { name: '전주 1라인', processes: ['1공정 (투입)', '2공정 (조립)', '3공정 (검사)'] },
-        { name: '전주 2라인', processes: ['1공정 (조립)', '2공정 (검사)', '3공정 (출하)'] }
+    let state = {
+      plant: '화성공장',
+      lineFilter: '전체 라인',
+      typeFilter: '전체 유형',
+      activeCalls: [],
+      completedCalls: [
+        { line: '사출라인', proc: '멤버로딩', type: '자재 부족', worker: '장기태', sec: 31, time: '13:29 → 13:29' },
+        { line: 'FEM 조립라인', proc: '1라인', type: '품질 이상', worker: '김대중', sec: 29, time: '08:45 → 08:46' },
+        { line: 'FEM 조립라인', proc: '1라인', type: '설비 고장', worker: '김대중', sec: 56, time: '08:08 → 08:09' }
       ]
     };
 
-    const DEFAULT_TEAMS_CONFIG = {
-      enabled: false,
-      defaultUrl: '',
-      byType: {
-        equipment: '',
-        material: '',
-        quality: '',
-        safety: ''
-      },
-      notifyOnComplete: true
-    };
-
-    // 상태 변수
-    let db = null;
-    let isFirebaseMode = false;
-    let currentPlant = '화성공장';
-    let linesConfig = [];
-    let tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
-    let teamsConfig = JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
-    let calls = [];
-    let selectedTypeId = 'equipment';
-    let selectedTags = new Set();
-    let boardLineFilter = 'ALL';
-    let boardTypeFilter = 'ALL';
-    let activeDatePreset = 'all';
-    let soundEnabled = true;
-    let isDarkTheme = false;
-    let currentTab = 'call';
-    let actionTargetId = null;
-    let actionTargetMode = null;
-    let knownWaitingIds = new Set();
-    let initialLoadDone = false;
-
-    // Firestore 구독 해제 핸들 (공장 전환 시 재구독용)
-    let unsubscribeCallsFn = null;
-    let unsubscribeLinesFn = null;
-    let unsubscribeTeamsFn = null;
-    let unsubscribeTagsFn = null;
-
-    // 반복 경고 알람 상태 변수
-    let alarmRepeatSeconds = 15;
-    let alarmRepeatTimer = null;
-    let waitingAlarmMuted = false;
-
-    // 압축된 Base64 이미지 데이터 저장 변수
-    let pendingCallPhoto = '';
-    let pendingActionPhoto = '';
-
-    const SELECTED_PLANT_KEY = 'mobile_andon_selected_plant_v1';
-
-    function plantSlug(plantName) {
-      const map = {
-        '화성공장': 'hwaseong',
-        '울산공장': 'ulsan',
-        '서산공장': 'seosan',
-        '전주공장': 'jeonju'
-      };
-      return map[plantName] || encodeURIComponent(plantName);
-    }
-
-    function localCallsKey(plantName) {
-      return `mobile_andon_calls_${plantSlug(plantName)}_v1`;
-    }
-
-    function localLinesKey(plantName) {
-      return `mobile_andon_lines_${plantSlug(plantName)}_v1`;
-    }
-
-    function localTeamsKey(plantName) {
-      return `mobile_andon_teams_${plantSlug(plantName)}_v1`;
-    }
-
-    function localTagsKey() {
-      return 'mobile_andon_tags_v2';
-    }
-
-    function firestoreCallsDoc() {
-      return db.collection('andon_calls').doc(`plant_${plantSlug(currentPlant)}`).collection('items');
-    }
-
-    function firestoreLinesDoc() {
-      return db.collection('andon_config').doc(`lines_${plantSlug(currentPlant)}`);
-    }
-
-    function firestoreTeamsDoc() {
-      return db.collection('andon_config').doc(`teams_${plantSlug(currentPlant)}`);
-    }
-
-    function firestoreTagsDoc() {
-      return db.collection('andon_config').doc('tags');
-    }
-
-    // 초기화
-    function init() {
-      const params = new URLSearchParams(window.location.search);
-      const urlPlant = params.get('plant');
-      const savedPlant = localStorage.getItem(SELECTED_PLANT_KEY);
-
-      if (urlPlant && PLANTS.includes(urlPlant)) {
-        currentPlant = urlPlant;
-      } else if (savedPlant && PLANTS.includes(savedPlant)) {
-        currentPlant = savedPlant;
-      } else {
-        currentPlant = '화성공장';
-      }
-
-      if (!urlPlant) {
-        setTimeout(() => openPlantGateway(), 120);
-      }
-
-      document.getElementById('plantSelect').value = currentPlant;
-      syncPlantLabels();
-
-      try {
-        renderCallTypes();
-        renderSymptomTags();
-        updatePresetButtonsUI();
-        updateHeaderClock();
-        startAlarmRepeatLoop();
-
-        const urlTab = params.get('tab');
-        if (urlTab && ['call', 'board', 'stats'].includes(urlTab)) {
-          switchTab(urlTab);
-        } else if (window.innerWidth >= 1024) {
-          switchTab('board');
-        }
-
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.getVoices();
-          window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-        }
-
-        const unlockAudioOnce = () => {
-          try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) {
-              const ctx = new AudioCtx();
-              if (ctx.state === 'suspended') ctx.resume();
-            }
-          } catch (e) {}
-          document.removeEventListener('touchstart', unlockAudioOnce);
-          document.removeEventListener('click', unlockAudioOnce);
-        };
-        document.addEventListener('touchstart', unlockAudioOnce, { once: true });
-        document.addEventListener('click', unlockAudioOnce, { once: true });
-
-        setInterval(() => {
-          try {
-            updateTimers();
-            updateHeaderClock();
-          } catch (e) {}
-        }, 1000);
-      } catch (e) {
-        console.error('UI 초기화 오류:', e);
-      }
-
-      try {
-        initFirebaseOrLocal();
-      } catch (e) {
-        console.error('DB 초기화 오류, 로컬 모드로 폴백:', e);
-        isFirebaseMode = false;
-        updateDbBadge(false);
-        loadPlantPasswordLocal();
-      loadPlantData();
-        renderAll();
-      }
-    }
-
-    function syncPlantLabels() {
-      const badge = document.getElementById('activePlantBadge');
-      if (badge) badge.textContent = currentPlant;
-
-      const callLabel = document.getElementById('callPlantLabel');
-      if (callLabel) callLabel.textContent = currentPlant;
-
-      const submitBtnText = document.getElementById('submitCallBtnText');
-      if (submitBtnText) submitBtnText.textContent = `${currentPlant} 안돈 호출 발신`;
-
-      const boardTitle = document.getElementById('boardPlantTitle');
-      if (boardTitle) boardTitle.textContent = currentPlant;
-
-      const statsTitle = document.getElementById('statsPlantTitle');
-      if (statsTitle) statsTitle.textContent = currentPlant;
-
-      const manualLabel = document.getElementById('manualPlantLabel');
-      if (manualLabel) manualLabel.textContent = currentPlant;
-
-      const settingsLabel = document.getElementById('settingsPlantLabel');
-      if (settingsLabel) settingsLabel.textContent = currentPlant;
-
-      const teamsLabel = document.getElementById('teamsPlantLabel');
-      if (teamsLabel) teamsLabel.textContent = currentPlant;
-
-      const teamsDesc = document.getElementById('teamsPlantDesc');
-      if (teamsDesc) teamsDesc.textContent = currentPlant;
-
-      const linkHint = document.getElementById('plantLinkHint');
-      if (linkHint) linkHint.textContent = `?plant=${currentPlant}`;
-    }
-
-    function onPlantChange() {
-      const nextPlant = document.getElementById('plantSelect').value;
-      if (!PLANTS.includes(nextPlant) || nextPlant === currentPlant) return;
-
-      currentPlant = nextPlant;
-      localStorage.setItem(SELECTED_PLANT_KEY, currentPlant);
-      boardLineFilter = 'ALL';
-      boardTypeFilter = 'ALL';
-      initialLoadDone = false;
-      knownWaitingIds = new Set();
-      syncPlantLabels();
-
-      if (isFirebaseMode) {
-        subscribePlantFirebase();
-      } else {
-        loadPlantData();
-        renderAll();
-      }
-      showToast(`🏭 '${currentPlant}' 화면으로 전환되었습니다.`);
-    }
-
-    function updateHeaderClock() {
-      const el = document.getElementById('headerLiveClock');
-      if (!el) return;
+    function updateClock() {
       const now = new Date();
       const days = ['일', '월', '화', '수', '목', '금', '토'];
-      const pad = n => String(n).padStart(2, '0');
-      el.textContent = `[${currentPlant}] ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} (${days[now.getDay()]}) ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const pad = (n) => String(n).padStart(2, '0');
+      document.getElementById('clockTxt').textContent =
+        `[${state.plant}] ${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} (${days[now.getDay()]}) ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+    setInterval(updateClock, 1000);
+
+    function switchView(v) {
+      document.getElementById('viewCall').style.display = v === 'call' ? 'block' : 'none';
+      document.getElementById('tabCallBtn').classList.toggle('active', v === 'call');
+      document.getElementById('tabBoardBtn').classList.toggle('active', v === 'board');
     }
 
-    function toggleDarkTheme() {
-      isDarkTheme = !isDarkTheme;
-      document.body.classList.toggle('tv-dark', isDarkTheme);
-      document.getElementById('moonIcon').classList.toggle('hidden', isDarkTheme);
-      document.getElementById('sunIcon').classList.toggle('hidden', !isDarkTheme);
-      showToast(isDarkTheme ? '현황판 다크 테마가 적용되었습니다.' : '라이트 테마가 적용되었습니다.');
+    function changePlant(p) {
+      state.plant = p;
+      state.lineFilter = '전체 라인';
+      render();
     }
 
-    function initFirebaseOrLocal() {
-      const hasConfig = firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId;
-      if (hasConfig && typeof firebase !== 'undefined') {
-        try {
-          if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
-          }
-          db = firebase.firestore();
-          isFirebaseMode = true;
-          updateDbBadge(true);
-          subscribePlantPasswordFirebase();
-          subscribePlantFirebase();
-          return;
-        } catch (err) {
-          console.error('Firebase 초기화 실패, 로컬 모드로 전환:', err);
-        }
-      }
-      isFirebaseMode = false;
-      updateDbBadge(false);
-      loadPlantData();
-      renderAll();
+    function selectLineFilter(line) {
+      state.lineFilter = state.lineFilter === line ? '전체 라인' : line;
+      render();
     }
 
-    function updateDbBadge(connected) {
-      const badge = document.getElementById('dbStatusBadge');
-      const dot = document.getElementById('dbStatusDot');
-      const text = document.getElementById('dbStatusText');
-      if (connected) {
-        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 transition shrink-0';
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
-        text.textContent = '실시간 DB 연동';
-      } else {
-        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 hover:bg-amber-500/30 transition shrink-0';
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
-        text.textContent = '로컬 데모 모드';
-      }
+    function selectTypeFilter(t) {
+      state.typeFilter = t;
+      render();
     }
 
-    function updateTeamsBadge() {
-      const badge = document.getElementById('teamsStatusBadge');
-      const dot = document.getElementById('teamsStatusDot');
-      const text = document.getElementById('teamsStatusText');
-      if (!badge) return;
-      const hasAnyUrl = Boolean(
-        teamsConfig.defaultUrl ||
-        Object.values(teamsConfig.byType || {}).some(u => u && u.trim())
-      );
-      if (teamsConfig.enabled && hasAnyUrl) {
-        badge.className = 'hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 hover:bg-indigo-500/30 transition shrink-0';
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-indigo-400';
-        text.textContent = `${currentPlant} Teams ON`;
-      } else {
-        badge.className = 'hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-700 transition shrink-0';
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
-        text.textContent = 'Teams 미연동';
-      }
-    }
-
-    // Microsoft Teams 웹훅 알림 발송 (Power Automate Adaptive Card 규격)
-    function sanitizeCardLine(val, fallback = '-') {
-      const raw = (val === undefined || val === null || String(val).trim() === '') ? fallback : String(val);
-      return raw.split('\r').join(' ').split('\n').join(' ').trim() || fallback;
-    }
-
-    function buildAdaptiveCardPayload(headerTitle, accentColor, facts, appUrl, summaryText) {
-      const factItems = (facts || []).map((f) => ({
-        type: 'TextBlock',
-        text: '**' + sanitizeCardLine(f.name, '') + ':** ' + sanitizeCardLine(f.value, '-'),
-        wrap: true,
-        spacing: 'Small',
-        size: 'Small'
-      }));
-
-      const cardBody = [
-        {
-          type: 'TextBlock',
-          text: sanitizeCardLine(headerTitle, '안돈 알림'),
-          weight: 'Bolder',
-          size: 'Medium',
-          color: accentColor || 'Attention',
-          wrap: true
-        },
-        ...factItems
-      ];
-
-      const cardContent = {
-        $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
-        type: 'AdaptiveCard',
-        version: '1.4',
-        body: cardBody,
-        actions: [
-          {
-            type: 'Action.OpenUrl',
-            title: `${currentPlant} 현황판 열기`,
-            url: appUrl
-          }
-        ]
-      };
-
-      return {
-        type: 'message',
-        summary: sanitizeCardLine(summaryText || headerTitle, '안돈 알림'),
-        attachments: [
-          {
-            contentType: 'application/vnd.microsoft.card.adaptive',
-            contentUrl: null,
-            content: cardContent
-          }
-        ]
-      };
-    }
-
-    async function sendTeamsNotification(callData, eventType = 'new') {
-      if (!teamsConfig || !teamsConfig.enabled) return;
-      if (eventType === 'completed' && !teamsConfig.notifyOnComplete) return;
-
-      const typeUrl = (teamsConfig.byType && teamsConfig.byType[callData.typeId]) ? teamsConfig.byType[callData.typeId].trim() : '';
-      const targetUrl = typeUrl || (teamsConfig.defaultUrl || '').trim();
-      if (!targetUrl) return;
-
-      const appUrl = window.location.origin + window.location.pathname + `?plant=${encodeURIComponent(currentPlant)}&tab=board`;
-      const symptomsStr = (callData.symptoms && callData.symptoms.length > 0)
-        ? callData.symptoms.map(s => '#' + s).join(', ')
-        : '없음';
-
-      let titleText = '';
-      let cardColor = 'Attention';
-      let facts = [];
-
-      if (eventType === 'new') {
-        titleText = `🚨 [${currentPlant} 안돈 발생] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
-        cardColor = callData.typeId === 'material' ? 'Warning' : callData.typeId === 'quality' ? 'Accent' : 'Attention';
-        facts = [
-          { name: '공장 / 위치', value: `${currentPlant} · ${callData.line} / ${callData.process}` },
-          { name: '호출 유형', value: callData.typeLabel },
-          { name: '증상 태그', value: symptomsStr },
-          { name: '상세 내용', value: callData.memo || '-' },
-          { name: '호출자 / 시각', value: `${callData.caller || '-'} (${formatDateTime(callData.createdAt)})` },
-          { name: '사진 첨부', value: callData.callPhoto ? '📷 첨부됨 (현황판에서 확인)' : '없음' }
-        ];
-      } else {
-        const dur = callData.completedAt ? formatDurationMin(callData.completedAt - callData.createdAt) : '-';
-        titleText = `✅ [${currentPlant} 조치 완료] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
-        cardColor = 'Good';
-        facts = [
-          { name: '공장 / 위치', value: `${currentPlant} · ${callData.line} / ${callData.process}` },
-          { name: '담당자', value: callData.responder || '-' },
-          { name: '조치 내용', value: callData.actionNote || '-' },
-          { name: '소요 시간', value: `${dur} (${formatTime(callData.createdAt)} → ${formatTime(callData.completedAt)})` }
-        ];
-      }
-
-      const payload = buildAdaptiveCardPayload(titleText, cardColor, facts, appUrl, titleText);
-
-      try {
-        await fetch(targetUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-      } catch (err) {
-        console.error('Teams 웹훅 발송 오류:', err);
-      }
-    }
-
-    async function testTeamsWebhook() {
-      readTeamsFormToState();
-      const targetUrl = (teamsConfig.defaultUrl || Object.values(teamsConfig.byType || {}).find(u => u && u.trim()) || '').trim();
-      if (!targetUrl) {
-        showToast('먼저 Teams 웹훅 URL을 1개 이상 입력해 주세요.');
-        return;
-      }
-
-      const appUrl = window.location.origin + window.location.pathname + `?plant=${encodeURIComponent(currentPlant)}&tab=board`;
-      const testPayload = buildAdaptiveCardPayload(
-        `🔔 [${currentPlant} 안돈 Teams 연동 테스트]`,
-        'Accent',
-        [
-          { name: '대상 공장', value: currentPlant },
-          { name: '연동 상태', value: 'Power Automate Adaptive Card 정상 연결' },
-          { name: '테스트 시각', value: formatDateTime(Date.now()) }
-        ],
-        appUrl,
-        `${currentPlant} 안돈 Teams 연동 테스트`
-      );
-
-      try {
-        await fetch(targetUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(testPayload)
-        });
-        showToast(`📨 [${currentPlant}] Teams 테스트 메시지를 발송했습니다.`);
-      } catch (err) {
-        console.error(err);
-        showToast('Teams 발송 중 오류가 발생했습니다. URL을 확인하세요.');
-      }
-    }
-
-    function readTeamsFormToState() {
-      teamsConfig = {
-        enabled: document.getElementById('teamsEnabledCheckbox').checked,
-        defaultUrl: document.getElementById('teamsUrlDefault').value.trim(),
-        byType: {
-          equipment: document.getElementById('teamsUrl_equipment').value.trim(),
-          material: document.getElementById('teamsUrl_material').value.trim(),
-          quality: document.getElementById('teamsUrl_quality').value.trim(),
-          safety: document.getElementById('teamsUrl_safety').value.trim()
-        },
-        notifyOnComplete: document.getElementById('teamsNotifyCompleteCheckbox').checked
-      };
-    }
-
-    function populateTeamsForm() {
-      document.getElementById('teamsEnabledCheckbox').checked = Boolean(teamsConfig.enabled);
-      document.getElementById('teamsUrlDefault').value = teamsConfig.defaultUrl || '';
-      document.getElementById('teamsUrl_equipment').value = teamsConfig.byType?.equipment || '';
-      document.getElementById('teamsUrl_material').value = teamsConfig.byType?.material || '';
-      document.getElementById('teamsUrl_quality').value = teamsConfig.byType?.quality || '';
-      document.getElementById('teamsUrl_safety').value = teamsConfig.byType?.safety || '';
-      document.getElementById('teamsNotifyCompleteCheckbox').checked = teamsConfig.notifyOnComplete !== false;
-    }
-
-    function saveTeamsSettings() {
-      readTeamsFormToState();
-      if (isFirebaseMode) {
-        firestoreTeamsDoc().set(teamsConfig).then(() => {
-          updateTeamsBadge();
-          showToast(`✅ [${currentPlant}] Teams 설정이 DB에 저장되었습니다.`);
-        }).catch((err) => {
-          console.error(err);
-          showToast('저장 실패 (Firebase 보안 규칙 확인)');
-        });
-      } else {
-        localStorage.setItem(localTeamsKey(currentPlant), JSON.stringify(teamsConfig));
-        updateTeamsBadge();
-        showToast(`✅ [${currentPlant}] Teams 설정이 저장되었습니다.`);
-      }
-    }
-
-    // 이미지 자동 리사이징 및 압축
-    function compressImageFile(file, maxWidth = 800, quality = 0.72) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            let w = img.width;
-            let h = img.height;
-            if (w > maxWidth) {
-              h = Math.round((h * maxWidth) / w);
-              w = maxWidth;
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.onerror = reject;
-          img.src = e.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function handlePhotoSelect(event, target) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      try {
-        showToast('사진을 최적화하는 중...');
-        const dataUrl = await compressImageFile(file, 800, 0.72);
-        if (target === 'call') {
-          pendingCallPhoto = dataUrl;
-          document.getElementById('callPhotoPreviewImg').src = dataUrl;
-          document.getElementById('callPhotoPreviewBox').classList.remove('hidden');
-        } else {
-          pendingActionPhoto = dataUrl;
-          document.getElementById('actionPhotoPreviewImg').src = dataUrl;
-          document.getElementById('actionPhotoPreviewBox').classList.remove('hidden');
-        }
-        showToast('사진이 첨부되었습니다.');
-      } catch (err) {
-        console.error(err);
-        showToast('이미지 처리 중 오류가 발생했습니다.');
-      }
-    }
-
-    function clearPhoto(target) {
-      if (target === 'call') {
-        pendingCallPhoto = '';
-        document.getElementById('callPhotoInput').value = '';
-        document.getElementById('callPhotoPreviewBox').classList.add('hidden');
-      } else {
-        pendingActionPhoto = '';
-        document.getElementById('actionPhotoInput').value = '';
-        document.getElementById('actionPhotoPreviewBox').classList.add('hidden');
-      }
-    }
-
-    function openPhotoViewer(src, caption = '현장 첨부 사진') {
-      if (!src) return;
-      document.getElementById('photoViewerImg').src = src;
-      document.getElementById('photoViewerCaption').textContent = caption;
-      document.getElementById('photoViewerModal').classList.remove('hidden');
-    }
-
-    function closePhotoViewer() {
-      document.getElementById('photoViewerModal').classList.add('hidden');
-      document.getElementById('photoViewerImg').src = '';
-    }
-
-    // 공장별 Firebase 실시간 구독
-    function detachPlantListeners() {
-      if (typeof unsubscribeLinesFn === 'function') { unsubscribeLinesFn(); unsubscribeLinesFn = null; }
-      if (typeof unsubscribeTeamsFn === 'function') { unsubscribeTeamsFn(); unsubscribeTeamsFn = null; }
-      if (typeof unsubscribeCallsFn === 'function') { unsubscribeCallsFn(); unsubscribeCallsFn = null; }
-    }
-
-    function subscribePlantFirebase() {
-      detachPlantListeners();
-
-      if (!unsubscribeTagsFn) {
-        unsubscribeTagsFn = firestoreTagsDoc().onSnapshot((doc) => {
-          if (doc.exists && doc.data().byType) {
-            tagsConfig = { ...JSON.parse(JSON.stringify(DEFAULT_TAGS)), ...doc.data().byType };
-          } else {
-            tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
-            firestoreTagsDoc().set({ byType: tagsConfig }).catch(console.error);
-          }
-          renderCallTypes();
-          renderSymptomTags();
-          renderTagManager();
-        }, (err) => {
-          console.error('태그 설정 구독 오류:', err);
-        });
-      }
-
-      const defaultLines = JSON.parse(JSON.stringify(DEFAULT_LINES_BY_PLANT[currentPlant] || DEFAULT_LINES_BY_PLANT['화성공장']));
-      unsubscribeLinesFn = firestoreLinesDoc().onSnapshot((doc) => {
-        if (doc.exists && Array.isArray(doc.data().items) && doc.data().items.length > 0) {
-          linesConfig = doc.data().items;
-        } else {
-          linesConfig = defaultLines;
-          firestoreLinesDoc().set({ items: linesConfig }).catch(console.error);
-        }
-        renderLineSelectors();
-        renderLineManager();
-        renderBoardFilters();
-      }, (err) => {
-        console.error('라인 설정 구독 오류:', err);
-        showToast('Firebase 권한 오류: 보안 규칙을 확인하세요.');
-      });
-
-      unsubscribeTeamsFn = firestoreTeamsDoc().onSnapshot((doc) => {
-        if (doc.exists) {
-          const data = doc.data();
-          teamsConfig = {
-            ...JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG)),
-            ...data,
-            byType: { ...DEFAULT_TEAMS_CONFIG.byType, ...(data.byType || {}) }
-          };
-        } else {
-          teamsConfig = JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
-        }
-        updateTeamsBadge();
-      }, (err) => {
-        console.error('Teams 설정 구독 오류:', err);
-      });
-
-      unsubscribeCallsFn = firestoreCallsDoc().orderBy('createdAt', 'desc').limit(500).onSnapshot((snapshot) => {
-        const nextCalls = [];
-        snapshot.forEach((doc) => {
-          const d = doc.data();
-          nextCalls.push({
-            id: doc.id,
-            ...d,
-            plant: d.plant || currentPlant,
-            createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : (d.createdAt || Date.now()),
-            acceptedAt: d.acceptedAt?.toMillis ? d.acceptedAt.toMillis() : (d.acceptedAt || null),
-            completedAt: d.completedAt?.toMillis ? d.completedAt.toMillis() : (d.completedAt || null)
-          });
-        });
-
-        checkNewWaitingAlerts(nextCalls);
-        calls = nextCalls;
-        renderAll();
-      }, (err) => {
-        console.error('호출 목록 구독 오류:', err);
-      });
-    }
-
-    function checkNewWaitingAlerts(nextCalls) {
-      const nextWaitingIds = new Set(nextCalls.filter(c => c.status === 'waiting').map(c => c.id));
-      if (initialLoadDone) {
-        const newlyAddedCalls = nextCalls.filter(c => c.status === 'waiting' && !knownWaitingIds.has(c.id));
-        if (newlyAddedCalls.length > 0) {
-          waitingAlarmMuted = false;
-          triggerWaitingAlarm(newlyAddedCalls, true);
-        }
-      }
-      knownWaitingIds = nextWaitingIds;
-      initialLoadDone = true;
-    }
-
-    function triggerWaitingAlarm(waitingList, isInitial = false) {
-      if (!waitingList || waitingList.length === 0) return;
-
-      if (soundEnabled && !waitingAlarmMuted) {
-        playBeep('alert');
-        if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
-
-        const targetCall = waitingList[0];
-        const cleanType = String(targetCall.typeLabel || '').replace(/\//g, ' ');
-        const extraText = waitingList.length > 1 ? ` 외 ${waitingList.length - 1}건이` : '이';
-        const msg = isInitial
-          ? `${currentPlant}, ${targetCall.line}, ${cleanType} 호출${extraText} 발생했습니다. 접수해 주세요.`
-          : `${currentPlant} 미접수 호출 대기중. ${targetCall.line}, ${cleanType}${extraText} 접수 대기중입니다.`;
-
-        setTimeout(() => {
-          speakKorean(msg);
-        }, 480);
-      }
-
-      const first = waitingList[0];
-      const suffix = waitingList.length > 1 ? ` 외 ${waitingList.length - 1}건` : '';
-      showToast(`🚨 [${currentPlant}] ${first.line} · ${first.typeLabel}${suffix} 접수 대기중!`);
-    }
-
-    function startAlarmRepeatLoop() {
-      if (alarmRepeatTimer) clearInterval(alarmRepeatTimer);
-      if (alarmRepeatSeconds <= 0) return;
-
-      alarmRepeatTimer = setInterval(() => {
-        const waitingList = calls.filter(c => c.status === 'waiting').sort((a, b) => a.createdAt - b.createdAt);
-        if (waitingList.length > 0) {
-          triggerWaitingAlarm(waitingList, false);
-        }
-      }, alarmRepeatSeconds * 1000);
-    }
-
-    function changeAlarmInterval() {
-      const val = Number(document.getElementById('alarmRepeatSelect').value);
-      alarmRepeatSeconds = isNaN(val) ? 15 : val;
-      waitingAlarmMuted = false;
-      startAlarmRepeatLoop();
-      updateUrgentBanner();
-      showToast(alarmRepeatSeconds > 0 ? `미접수 시 ${alarmRepeatSeconds}초마다 경고 알람이 반복됩니다.` : '반복 알람이 해제되었습니다.');
-    }
-
-    function muteCurrentWaitingAlarm() {
-      waitingAlarmMuted = !waitingAlarmMuted;
-      if (waitingAlarmMuted && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      updateUrgentBanner();
-      showToast(waitingAlarmMuted ? '현재 대기 건의 반복 소리를 일시정지했습니다.' : '반복 경고 알람을 다시 켰습니다.');
-    }
-
-    function updateUrgentBanner() {
-      const banner = document.getElementById('urgentAlarmBanner');
-      if (!banner) return;
-      const waitingList = calls.filter(c => c.status === 'waiting').sort((a, b) => a.createdAt - b.createdAt);
-
-      if (waitingList.length === 0) {
-        banner.classList.add('hidden');
-        waitingAlarmMuted = false;
-        return;
-      }
-
-      banner.classList.remove('hidden');
-      const first = waitingList[0];
-      const extra = waitingList.length > 1 ? ` 외 ${waitingList.length - 1}건` : '';
-      document.getElementById('urgentBannerTitle').textContent = `🚨 [${currentPlant} 미접수 ${waitingList.length}건] ${first.line} · ${first.process} (${first.typeLabel})${extra}`;
-
-      const subEl = document.getElementById('urgentBannerSub');
-      const muteBtn = document.getElementById('muteWaitingBtn');
-      if (waitingAlarmMuted) {
-        subEl.textContent = '알람 소리가 일시정지되었습니다. (접수 버튼을 눌러 처리해 주세요)';
-        muteBtn.textContent = '알람 다시켜기';
-      } else if (alarmRepeatSeconds > 0) {
-        subEl.textContent = `접수 처리 전까지 ${alarmRepeatSeconds}초마다 경고 알람과 음성이 반복됩니다.`;
-        muteBtn.textContent = '알람 일시정지';
-      } else {
-        subEl.textContent = '담당자 접수 대기중입니다.';
-        muteBtn.textContent = '알람 일시정지';
-      }
-    }
-
-    function speakKorean(text) {
-      if (!soundEnabled || !('speechSynthesis' in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ko-KR';
-        utter.rate = 1.02;
-        utter.pitch = 1.0;
-        utter.volume = 1.0;
-
-        const voices = window.speechSynthesis.getVoices();
-        const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('ko'));
-        if (koVoice) utter.voice = koVoice;
-
-        window.speechSynthesis.speak(utter);
-      } catch (e) {
-        console.error('TTS 오류:', e);
-      }
-    }
-
-    function testVoiceAlert() {
-      playBeep('alert');
-      setTimeout(() => {
-        speakKorean(`${currentPlant}, FEM 라인, 설비 고장 호출이 발생했습니다. 접수해 주세요.`);
-      }, 480);
-      showToast('비프음 및 한글 음성 안내 테스트 중...');
-    }
-
-    // 공장별 로컬 데이터 로드/저장
-    function loadPlantData() {
-      const defaultLines = JSON.parse(JSON.stringify(DEFAULT_LINES_BY_PLANT[currentPlant] || DEFAULT_LINES_BY_PLANT['화성공장']));
-      try {
-        const savedLines = JSON.parse(localStorage.getItem(localLinesKey(currentPlant)));
-        linesConfig = (Array.isArray(savedLines) && savedLines.length > 0) ? savedLines : defaultLines;
-      } catch {
-        linesConfig = defaultLines;
-      }
-      try {
-        const savedTags = JSON.parse(localStorage.getItem(localTagsKey()));
-        tagsConfig = savedTags ? { ...JSON.parse(JSON.stringify(DEFAULT_TAGS)), ...savedTags } : JSON.parse(JSON.stringify(DEFAULT_TAGS));
-      } catch {
-        tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
-      }
-      try {
-        const savedTeams = JSON.parse(localStorage.getItem(localTeamsKey(currentPlant)));
-        teamsConfig = savedTeams
-          ? {
-              ...JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG)),
-              ...savedTeams,
-              byType: { ...DEFAULT_TEAMS_CONFIG.byType, ...(savedTeams.byType || {}) }
-            }
-          : JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
-      } catch {
-        teamsConfig = JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
-      }
-      try {
-        const savedCalls = JSON.parse(localStorage.getItem(localCallsKey(currentPlant)));
-        calls = Array.isArray(savedCalls) ? savedCalls : [];
-      } catch {
-        calls = [];
-      }
-      knownWaitingIds = new Set(calls.filter(c => c.status === 'waiting').map(c => c.id));
-      initialLoadDone = true;
-    }
-
-    function saveLocalCalls() {
-      try {
-        localStorage.setItem(localCallsKey(currentPlant), JSON.stringify(calls));
-      } catch (e) {
-        showToast('브라우저 저장 용량이 가득 찼습니다. 오래된 이력을 삭제해 주세요.');
-      }
-    }
-
-    function saveLinesConfig() {
-      if (isFirebaseMode) {
-        firestoreLinesDoc().set({ items: linesConfig }).catch((err) => {
-          console.error(err);
-          showToast('라인 저장 실패 (Firebase 규칙 확인)');
-        });
-      } else {
-        localStorage.setItem(localLinesKey(currentPlant), JSON.stringify(linesConfig));
-        renderLineSelectors();
-        renderLineManager();
-        renderBoardFilters();
-      }
-    }
-
-    function saveTagsConfig() {
-      if (isFirebaseMode) {
-        firestoreTagsDoc().set({ byType: tagsConfig }).catch((err) => {
-          console.error(err);
-          showToast('태그 저장 실패 (Firebase 규칙 확인)');
-        });
-      } else {
-        localStorage.setItem(localTagsKey(), JSON.stringify(tagsConfig));
-        renderCallTypes();
-        renderSymptomTags();
-        renderTagManager();
-      }
-    }
-
-    function playBeep(mode = 'confirm') {
-      if (!soundEnabled) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const now = ctx.currentTime;
-        if (mode === 'confirm') {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, now);
-          osc.frequency.exponentialRampToValueAtTime(1320, now + 0.12);
-          gain.gain.setValueAtTime(0.18, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.26);
-        } else {
-          [0, 0.22].forEach((offset) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(980, now + offset);
-            gain.gain.setValueAtTime(0.25, now + offset);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now + offset);
-            osc.stop(now + offset + 0.19);
-          });
-        }
-      } catch (e) {}
-    }
-
-    function toggleSound() {
-      soundEnabled = !soundEnabled;
-      if (!soundEnabled && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-      document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
-      document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
-      showToast(soundEnabled ? '알림음 및 음성 안내가 켜졌습니다.' : '알림음 및 음성 안내가 꺼졌습니다.');
-    }
-
-    function switchTab(tab) {
-      currentTab = tab;
-      ['call', 'board', 'stats'].forEach((t) => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-
-        const navBtn = document.getElementById(`nav-${t}`);
-        if (navBtn) {
-          navBtn.className = (t === tab)
-            ? 'relative py-2.5 flex flex-col items-center gap-0.5 text-red-600 font-bold'
-            : 'relative py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-semibold';
-        }
-
-        const topBtn = document.getElementById(`top-nav-${t}`);
-        if (topBtn) {
-          topBtn.className = (t === tab)
-            ? 'relative px-4 py-2 rounded-lg text-xs font-bold transition bg-red-600 text-white shadow-sm flex items-center gap-1.5'
-            : 'relative px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5';
-        }
-      });
-      if (tab === 'board') renderBoard();
-      if (tab === 'stats') renderStatsAndHistory();
-    }
-
-    function renderAll() {
-      renderLineSelectors();
-      renderCallTypes();
-      renderSymptomTags();
-      renderBoardFilters();
-      renderBoard();
-      renderStatsAndHistory();
-      renderLineManager();
-      renderTagManager();
-      updateNavBadge();
-      updateUrgentBanner();
-      updateTeamsBadge();
-    }
-
-    function updateNavBadge() {
-      const openCount = calls.filter(c => c.status === 'waiting' || c.status === 'in_progress').length;
-      const text = openCount > 99 ? '99+' : openCount;
-      ['navBadgeCount', 'topNavBadgeCount'].forEach((elId) => {
-        const badge = document.getElementById(elId);
-        if (!badge) return;
-        if (openCount > 0) {
-          badge.textContent = text;
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
-      });
-    }
-
-    function renderLineSelectors() {
-      const lineSel = document.getElementById('callLineSelect');
-      const prevLine = lineSel.value;
-      lineSel.innerHTML = linesConfig.map(l => `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)}</option>`).join('');
-      if (linesConfig.some(l => l.name === prevLine)) {
-        lineSel.value = prevLine;
-      }
-      onCallLineChange();
-    }
-
-    function onCallLineChange() {
-      const lineName = document.getElementById('callLineSelect').value;
-      const procSel = document.getElementById('callProcessSelect');
-      const found = linesConfig.find(l => l.name === lineName);
-      const procs = (found && found.processes && found.processes.length > 0) ? found.processes : ['전체 공정'];
-      procSel.innerHTML = procs.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
-    }
-
-    function renderCallTypes() {
-      const grid = document.getElementById('callTypeGrid');
-      grid.innerHTML = CALL_TYPES.map((t) => {
-        const isSelected = t.id === selectedTypeId;
-        const sampleTag = (tagsConfig[t.id] && tagsConfig[t.id][0]) ? `${tagsConfig[t.id][0]} 등` : '증상 선택';
-        return `
-          <button type="button" onclick="selectCallType('${t.id}')" class="p-3.5 rounded-xl border-2 text-left transition active:scale-[0.98] ${isSelected ? t.activeBg : t.bg}">
-            <div class="text-sm font-extrabold">${t.label}</div>
-            <div class="text-[11px] mt-0.5 ${isSelected ? 'text-white/85' : 'opacity-75'}">${escapeHtml(sampleTag)}</div>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectCallType(id) {
-      selectedTypeId = id;
-      selectedTags.clear();
-      renderCallTypes();
-      renderSymptomTags();
-    }
-
-    function renderSymptomTags() {
-      const tags = tagsConfig[selectedTypeId] || [];
-      const container = document.getElementById('symptomTags');
-      if (tags.length === 0) {
-        container.innerHTML = '<span class="text-xs text-slate-400">등록된 태그가 없습니다. 우측 상단 [+ 태그 편집]에서 추가하세요.</span>';
-        return;
-      }
-      container.innerHTML = tags.map((tag) => {
-        const active = selectedTags.has(tag);
-        return `
-          <button type="button" onclick="toggleSymptomTag('${escapeHtml(tag)}')" class="px-3 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">
-            ${active ? '✓ ' : '+ '}${escapeHtml(tag)}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function toggleSymptomTag(tag) {
-      if (selectedTags.has(tag)) selectedTags.delete(tag);
-      else selectedTags.add(tag);
-      renderSymptomTags();
-    }
-
-    // 안돈 호출 발신 (+ 선택된 공장 DB/로컬 저장 & Teams 알림)
-    function submitAndonCall() {
+    function createCall() {
       const line = document.getElementById('callLineSelect').value;
-      const process = document.getElementById('callProcessSelect').value;
-      const memo = document.getElementById('callMemo').value.trim();
-      const caller = document.getElementById('callerName').value.trim() || '현장 작업자';
-      const typeObj = CALL_TYPES.find(t => t.id === selectedTypeId) || CALL_TYPES[0];
-
-      if (!line) {
-        showToast('라인을 먼저 선택해 주세요.');
-        return;
-      }
-
-      const symptoms = Array.from(selectedTags);
-      const newCall = {
-        plant: currentPlant,
+      const proc = document.getElementById('callProcInput').value.trim() || '메인 공정';
+      const type = document.getElementById('callTypeSelect').value;
+      state.activeCalls.unshift({
+        id: Date.now(),
+        plant: state.plant,
         line,
-        process,
-        typeId: typeObj.id,
-        typeLabel: typeObj.label,
-        symptoms,
-        memo,
-        caller,
-        callPhoto: pendingCallPhoto || '',
-        actionPhoto: '',
-        status: 'waiting',
-        responder: '',
-        actionNote: '',
-        createdAt: Date.now(),
-        acceptedAt: null,
-        completedAt: null
-      };
-
-      playBeep('confirm');
-      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
-
-      sendTeamsNotification(newCall, 'new');
-
-      if (isFirebaseMode) {
-        firestoreCallsDoc().add(newCall).then(() => {
-          resetCallForm();
-          showToast(`✅ [${currentPlant} · ${line}] 안돈 호출 발신 완료`);
-          switchTab('board');
-        }).catch((err) => {
-          console.error(err);
-          showToast('전송 실패: 사진 용량 또는 Firebase 규칙을 확인하세요.');
-        });
-      } else {
-        newCall.id = 'local_' + Date.now();
-        calls.unshift(newCall);
-        saveLocalCalls();
-        waitingAlarmMuted = false;
-        resetCallForm();
-        renderAll();
-        const cleanType = String(typeObj.label).replace(/\//g, ' ');
-        setTimeout(() => speakKorean(`${currentPlant}, ${line}, ${cleanType} 호출이 발생했습니다. 접수해 주세요.`), 300);
-        showToast(`✅ [${currentPlant} · ${line}] 호출 발신 (로컬 모드)`);
-        switchTab('board');
-      }
+        proc,
+        type,
+        status: '대기중',
+        worker: '',
+        createdAt: Date.now()
+      });
+      document.getElementById('callProcInput').value = '';
+      switchView('board');
+      render();
     }
 
-    function resetCallForm() {
-      selectedTags.clear();
-      document.getElementById('callMemo').value = '';
-      clearPhoto('call');
-      renderSymptomTags();
+    function simulateCall() {
+      const lines = PLANT_LINES[state.plant] || ['FEM 조립라인'];
+      const types = ['설비 고장', '자재 부족', '품질 이상'];
+      const rndLine = lines[Math.floor(Math.random() * lines.length)];
+      const rndType = types[Math.floor(Math.random() * types.length)];
+      state.activeCalls.unshift({
+        id: Date.now(),
+        plant: state.plant,
+        line: rndLine,
+        proc: '1공정',
+        type: rndType,
+        status: '대기중',
+        worker: '',
+        createdAt: Date.now()
+      });
+      render();
     }
 
-    // 탭 2: 실시간 현황판
-    function renderBoardFilters() {
-      const lineBox = document.getElementById('boardLineFilters');
-      const lineNames = ['ALL', ...linesConfig.map(l => l.name)];
-      lineBox.innerHTML = lineNames.map((name) => {
-        const active = boardLineFilter === name;
+    function acceptCall(id) {
+      const c = state.activeCalls.find((x) => x.id === id);
+      if (!c) return;
+      c.status = '조치중';
+      c.worker = '장기태';
+      render();
+    }
+
+    function completeCall(id) {
+      const idx = state.activeCalls.findIndex((x) => x.id === id);
+      if (idx < 0) return;
+      const c = state.activeCalls.splice(idx, 1)[0];
+      const sec = Math.max(12, Math.round((Date.now() - c.createdAt) / 1000));
+      state.completedCalls.unshift({
+        line: c.line,
+        proc: c.proc,
+        type: c.type,
+        worker: c.worker || '장기태',
+        sec,
+        time: '방금 복구'
+      });
+      render();
+    }
+
+    function renderLineRunningAnimation(lines, plantCalls) {
+      const grid = document.getElementById('lineRunningGrid');
+      grid.innerHTML = lines.map((lineName) => {
+        const matched = plantCalls.filter((c) => c.line === lineName);
+        const hasWaiting = matched.some((c) => c.status === '대기중');
+        const hasWorking = matched.some((c) => c.status === '조치중');
+
+        let cls = 'running';
+        let badge = '가동중';
+        let sub = '이상 호출 없음 · 정상 가동';
+        if (hasWaiting) {
+          cls = 'alert-waiting';
+          badge = `대기중 (${matched.length})`;
+          sub = `호출 발생: ${matched[0].type}`;
+        } else if (hasWorking) {
+          cls = 'alert-working';
+          badge = `조치중 (${matched.length})`;
+          sub = `대응 진행: ${matched[0].type}`;
+        }
+        const activeBorder = state.lineFilter === lineName ? 'outline: 2px solid #0f172a;' : '';
         return `
-          <button onclick="setBoardLineFilter('${escapeHtml(name)}')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
-            ${name === 'ALL' ? '전체 라인' : escapeHtml(name)}
-          </button>
-        `;
-      }).join('');
-
-      const typeBox = document.getElementById('boardTypeFilters');
-      const types = [{ id: 'ALL', label: '전체 유형' }, ...CALL_TYPES];
-      typeBox.innerHTML = types.map((t) => {
-        const active = boardTypeFilter === t.id;
-        return `
-          <button onclick="setBoardTypeFilter('${t.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${active ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
-            ${t.label}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function setBoardLineFilter(name) {
-      boardLineFilter = name;
-      renderBoardFilters();
-      renderBoard();
-    }
-
-    function setBoardTypeFilter(id) {
-      boardTypeFilter = id;
-      renderBoardFilters();
-      renderBoard();
-    }
-
-    function renderBoard() {
-      const filtered = calls.filter((c) => {
-        if (boardLineFilter !== 'ALL' && c.line !== boardLineFilter) return false;
-        if (boardTypeFilter !== 'ALL' && c.typeId !== boardTypeFilter) return false;
-        return true;
-      });
-
-      const waiting = filtered.filter(c => c.status === 'waiting').sort((a, b) => a.createdAt - b.createdAt);
-      const inProgress = filtered.filter(c => c.status === 'in_progress').sort((a, b) => a.createdAt - b.createdAt);
-      const completed = filtered.filter(c => c.status === 'completed').sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt)).slice(0, 12);
-
-      const todayYMD = formatDateYMD(Date.now());
-      const todayCompleted = calls.filter(c => c.status === 'completed' && formatDateYMD(c.createdAt) === todayYMD && c.completedAt);
-      document.getElementById('boardWaitingCount').textContent = waiting.length;
-      document.getElementById('boardProgressCount').textContent = inProgress.length;
-      document.getElementById('boardCompletedTodayCount').textContent = todayCompleted.length;
-      document.getElementById('recentCompletedCount').textContent = completed.length;
-
-      if (todayCompleted.length > 0) {
-        const avgMs = todayCompleted.reduce((sum, c) => sum + Math.max(0, c.completedAt - c.createdAt), 0) / todayCompleted.length;
-        document.getElementById('boardAvgTimeToday').textContent = formatDurationMin(avgMs);
-      } else {
-        document.getElementById('boardAvgTimeToday').textContent = '-';
-      }
-
-      const activeList = [...waiting, ...inProgress];
-      const container = document.getElementById('activeCallsList');
-
-      if (activeList.length === 0) {
-        container.innerHTML = `
-          <div class="md:col-span-2 pc-card bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
-            <div class="text-4xl">✅</div>
-            <div class="text-base font-extrabold">${escapeHtml(currentPlant)} 미조치 호출이 없습니다</div>
-            <div class="text-xs pc-subtext text-slate-400">선택된 공장의 모든 라인이 정상 가동 중입니다.</div>
-          </div>
-        `;
-      } else {
-        container.innerHTML = activeList.map((c) => {
-          const typeObj = CALL_TYPES.find(t => t.id === c.typeId) || CALL_TYPES[0];
-          const isWaiting = c.status === 'waiting';
-          const cardClass = isWaiting
-            ? 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-red-500 waiting-pulse shadow-md flex flex-col justify-between space-y-3'
-            : 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-blue-500 shadow-md flex flex-col justify-between space-y-3';
-          const statusBadge = isWaiting
-            ? '<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-extrabold">대기중 (경고)</span>'
-            : '<span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold">조치중</span>';
-
-          const symptomsHtml = (c.symptoms && c.symptoms.length > 0)
-            ? `<div class="flex flex-wrap gap-1">${c.symptoms.map(s => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">#${escapeHtml(s)}</span>`).join('')}</div>`
-            : '';
-
-          const callPhotoHtml = c.callPhoto
-            ? `<div onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} (발생 사진)')" class="cursor-pointer group relative rounded-xl overflow-hidden border border-slate-200 bg-slate-950">
-                 <img src="${c.callPhoto}" alt="발생 사진" class="w-full h-36 object-cover group-hover:scale-105 transition duration-200" />
-                 <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold">🔍 발생 사진 확대</span>
-               </div>`
-            : '';
-
-          return `
-            <div class="${cardClass}">
-              <div class="space-y-3">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="space-y-1">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      ${statusBadge}
-                      <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${typeObj.badge}">${escapeHtml(c.typeLabel)}</span>
-                    </div>
-                    <div class="text-lg font-extrabold tracking-tight">${escapeHtml(c.line)} <span class="text-slate-400 font-normal">·</span> ${escapeHtml(c.process)}</div>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <div class="text-[11px] pc-subtext text-slate-400 font-semibold">경과시간</div>
-                    <div class="text-lg font-black font-mono ${isWaiting ? 'text-red-600' : 'text-blue-600'}" data-timer-start="${c.createdAt}">${formatElapsed(Date.now() - c.createdAt)}</div>
-                  </div>
-                </div>
-
-                ${symptomsHtml}
-                ${c.memo ? `<p class="pc-memo text-xs text-slate-700 bg-slate-50 rounded-xl p-2.5 border border-slate-100">${escapeHtml(c.memo)}</p>` : ''}
-                ${callPhotoHtml}
-              </div>
-
-              <div class="space-y-2.5 pt-1">
-                <div class="flex items-center justify-between text-[11px] pc-subtext text-slate-500 border-t border-slate-100/20 pt-2">
-                  <span>호출: ${escapeHtml(c.caller || '-')} (${formatTime(c.createdAt)})</span>
-                  ${c.responder ? `<span class="font-bold text-blue-500">담당: ${escapeHtml(c.responder)}</span>` : ''}
-                </div>
-
-                <div class="flex gap-2">
-                  ${isWaiting
-                    ? `<button onclick="openActionModal('${c.id}', 'accept')" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition shadow-sm">접수 (알람 중지)</button>`
-                    : `<button onclick="openActionModal('${c.id}', 'complete')" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm">조치 완료 처리</button>`
-                  }
-                  <button onclick="deleteCall('${c.id}')" title="이 호출 삭제" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-xs font-bold transition">삭제</button>
-                </div>
-              </div>
+          <div class="line-run-card ${cls}" style="${activeBorder}" onclick="selectLineFilter('${lineName}')">
+            <div class="line-run-top">
+              <span>${lineName}</span>
+              <span class="line-run-badge"><span class="pulse-dot"></span>${badge}</span>
             </div>
-          `;
-        }).join('');
-      }
-
-      const recentBox = document.getElementById('recentCompletedList');
-      if (completed.length === 0) {
-        recentBox.innerHTML = '<div class="p-6 text-center text-xs pc-subtext text-slate-400">완료된 내역이 없습니다.</div>';
-      } else {
-        recentBox.innerHTML = completed.map((c) => {
-          const duration = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
-          const thumbs = [];
-          if (c.callPhoto) {
-            thumbs.push(`<button onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} 발생 사진')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">📷 발생사진</button>`);
-          }
-          if (c.actionPhoto) {
-            thumbs.push(`<button onclick="openPhotoViewer('${c.actionPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} 조치 사진')" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold">✅ 조치사진</button>`);
-          }
-          return `
-            <div class="px-4 py-3 text-xs space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold">${escapeHtml(c.line)} · ${escapeHtml(c.process)} (${escapeHtml(c.typeLabel)})</span>
-                <span class="text-[11px] font-bold text-emerald-500 shrink-0">소요 ${duration}</span>
-              </div>
-              <div class="pc-subtext text-slate-500">담당: ${escapeHtml(c.responder || '-')} ${c.actionNote ? `| ${escapeHtml(c.actionNote)}` : ''}</div>
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] pc-subtext text-slate-400">${formatDateTime(c.createdAt)} → ${formatTime(c.completedAt)}</span>
-                ${thumbs.length ? `<div class="flex gap-1">${thumbs.join('')}</div>` : ''}
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    function toggleRecentCompleted() {
-      const list = document.getElementById('recentCompletedList');
-      const chev = document.getElementById('recentChevron');
-      list.classList.toggle('hidden');
-      chev.classList.toggle('rotate-180');
-    }
-
-    function updateTimers() {
-      const now = Date.now();
-      document.querySelectorAll('[data-timer-start]').forEach((el) => {
-        const start = Number(el.getAttribute('data-timer-start'));
-        if (start) el.textContent = formatElapsed(now - start);
-      });
-    }
-
-    function setDatePreset(preset) {
-      activeDatePreset = preset;
-      const startInput = document.getElementById('historyStartDate');
-      const endInput = document.getElementById('historyEndDate');
-      const now = new Date();
-      const todayYMD = formatDateYMD(now.getTime());
-
-      if (preset === 'all') {
-        startInput.value = '';
-        endInput.value = '';
-      } else if (preset === 'today') {
-        startInput.value = todayYMD;
-        endInput.value = todayYMD;
-      } else if (preset === '7d') {
-        const d = new Date(now);
-        d.setDate(d.getDate() - 6);
-        startInput.value = formatDateYMD(d.getTime());
-        endInput.value = todayYMD;
-      } else if (preset === '30d') {
-        const d = new Date(now);
-        d.setDate(d.getDate() - 29);
-        startInput.value = formatDateYMD(d.getTime());
-        endInput.value = todayYMD;
-      } else if (preset === 'month') {
-        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-        startInput.value = formatDateYMD(firstDay.getTime());
-        endInput.value = todayYMD;
-      }
-
-      updatePresetButtonsUI();
-      renderStatsAndHistory();
-    }
-
-    function onCustomDateChange() {
-      const s = document.getElementById('historyStartDate').value;
-      const e = document.getElementById('historyEndDate').value;
-      if (s && e && s > e) {
-        document.getElementById('historyEndDate').value = s;
-      }
-      activeDatePreset = (!s && !e) ? 'all' : 'custom';
-      updatePresetButtonsUI();
-      renderStatsAndHistory();
-    }
-
-    function updatePresetButtonsUI() {
-      document.querySelectorAll('#periodPresetBtns button').forEach((btn) => {
-        const isActive = btn.getAttribute('data-preset') === activeDatePreset;
-        btn.className = isActive
-          ? 'px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition bg-slate-900 text-white border-slate-900'
-          : 'px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
-      });
-    }
-
-    function getFilteredHistoryList() {
-      const startVal = document.getElementById('historyStartDate')?.value || '';
-      const endVal = document.getElementById('historyEndDate')?.value || '';
-      const keyword = (document.getElementById('historySearch')?.value || '').trim().toLowerCase();
-      const statusFilter = document.getElementById('historyStatusFilter')?.value || 'ALL';
-
-      return calls.filter((c) => {
-        const callYMD = formatDateYMD(c.createdAt);
-        if (startVal && callYMD < startVal) return false;
-        if (endVal && callYMD > endVal) return false;
-        if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
-        if (keyword) {
-          const hay = `${c.line} ${c.process} ${c.typeLabel} ${(c.symptoms || []).join(' ')} ${c.memo} ${c.caller} ${c.responder} ${c.actionNote}`.toLowerCase();
-          if (!hay.includes(keyword)) return false;
-        }
-        return true;
-      });
-    }
-
-    function getPeriodFilteredCalls() {
-      const startVal = document.getElementById('historyStartDate')?.value || '';
-      const endVal = document.getElementById('historyEndDate')?.value || '';
-
-      return calls.filter((c) => {
-        const callYMD = formatDateYMD(c.createdAt);
-        if (startVal && callYMD < startVal) return false;
-        if (endVal && callYMD > endVal) return false;
-        return true;
-      });
-    }
-
-    function deleteCall(id) {
-      if (!confirm(`[${currentPlant}] 이 호출 기록을 DB에서 영구 삭제하시겠습니까?`)) return;
-      if (isFirebaseMode) {
-        firestoreCallsDoc().doc(id).delete().then(() => {
-          showToast('호출 기록이 삭제되었습니다.');
-        }).catch((err) => {
-          console.error(err);
-          showToast('삭제 실패 (Firebase 보안 규칙 확인)');
-        });
-      } else {
-        calls = calls.filter(c => c.id !== id);
-        saveLocalCalls();
-        renderAll();
-        showToast('호출 기록이 삭제되었습니다.');
-      }
-    }
-
-    async function deleteAllCalls() {
-      if (calls.length === 0) {
-        showToast('삭제할 이력이 없습니다.');
-        return;
-      }
-      if (!confirm(`[${currentPlant}] 저장된 이력 ${calls.length}건을 모두 삭제(초기화)하시겠습니까?\n다른 공장 데이터에는 영향이 없습니다.`)) return;
-
-      if (isFirebaseMode) {
-        try {
-          const snapshot = await firestoreCallsDoc().get();
-          const batch = db.batch();
-          snapshot.docs.forEach(doc => batch.delete(doc.ref));
-          await batch.commit();
-          showToast(`[${currentPlant}] 이력이 초기화되었습니다.`);
-        } catch (err) {
-          console.error(err);
-          showToast('전체 삭제 실패 (Firebase 규칙 확인)');
-        }
-      } else {
-        calls = [];
-        saveLocalCalls();
-        renderAll();
-        showToast(`[${currentPlant}] 이력이 초기화되었습니다.`);
-      }
-    }
-
-    function openManualAddModal() {
-      const lineSel = document.getElementById('manualLine');
-      lineSel.innerHTML = linesConfig.map(l => `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)}</option>`).join('');
-      onManualLineChange();
-
-      const nowLocal = toDatetimeLocalValue(Date.now());
-      document.getElementById('manualCreatedAt').value = nowLocal;
-      document.getElementById('manualCompletedAt').value = nowLocal;
-      document.getElementById('manualStatus').value = 'completed';
-      document.getElementById('manualMemo').value = '';
-      document.getElementById('manualCaller').value = '';
-      document.getElementById('manualResponder').value = '';
-      document.getElementById('manualActionNote').value = '';
-      onManualStatusChange();
-
-      document.getElementById('manualAddModal').classList.remove('hidden');
-    }
-
-    function closeManualAddModal() {
-      document.getElementById('manualAddModal').classList.add('hidden');
-    }
-
-    function onManualLineChange() {
-      const lineName = document.getElementById('manualLine').value;
-      const procSel = document.getElementById('manualProcess');
-      const found = linesConfig.find(l => l.name === lineName);
-      const procs = (found && found.processes && found.processes.length > 0) ? found.processes : ['전체 공정'];
-      procSel.innerHTML = procs.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
-    }
-
-    function onManualStatusChange() {
-      const st = document.getElementById('manualStatus').value;
-      document.getElementById('manualCompletedWrapper').classList.toggle('hidden', st !== 'completed');
-    }
-
-    function submitManualCall() {
-      const line = document.getElementById('manualLine').value;
-      const process = document.getElementById('manualProcess').value;
-      const typeId = document.getElementById('manualType').value;
-      const typeObj = CALL_TYPES.find(t => t.id === typeId) || CALL_TYPES[0];
-      const status = document.getElementById('manualStatus').value;
-      const createdStr = document.getElementById('manualCreatedAt').value;
-      const completedStr = document.getElementById('manualCompletedAt').value;
-
-      const createdAt = createdStr ? new Date(createdStr).getTime() : Date.now();
-      const completedAt = (status === 'completed') ? (completedStr ? new Date(completedStr).getTime() : createdAt) : null;
-      const acceptedAt = (status === 'in_progress' || status === 'completed') ? createdAt : null;
-
-      const newCall = {
-        plant: currentPlant,
-        line,
-        process,
-        typeId: typeObj.id,
-        typeLabel: typeObj.label,
-        symptoms: [],
-        memo: document.getElementById('manualMemo').value.trim(),
-        caller: document.getElementById('manualCaller').value.trim() || '관리자 수동등록',
-        callPhoto: '',
-        actionPhoto: '',
-        status,
-        responder: document.getElementById('manualResponder').value.trim(),
-        actionNote: document.getElementById('manualActionNote').value.trim(),
-        createdAt,
-        acceptedAt,
-        completedAt
-      };
-
-      if (isFirebaseMode) {
-        firestoreCallsDoc().add(newCall).then(() => {
-          closeManualAddModal();
-          showToast(`[${currentPlant}] 이력이 DB에 수동 등록되었습니다.`);
-        }).catch((err) => {
-          console.error(err);
-          showToast('등록 실패 (Firebase 규칙 확인)');
-        });
-      } else {
-        newCall.id = 'local_' + Date.now();
-        calls.unshift(newCall);
-        calls.sort((a, b) => b.createdAt - a.createdAt);
-        saveLocalCalls();
-        renderAll();
-        closeManualAddModal();
-        showToast(`[${currentPlant}] 이력이 수동 등록되었습니다.`);
-      }
-    }
-
-    function openActionModal(id, mode) {
-      const target = calls.find(c => c.id === id);
-      if (!target) return;
-      actionTargetId = id;
-      actionTargetMode = mode;
-      clearPhoto('action');
-
-      document.getElementById('actionModalTitle').textContent = mode === 'accept' ? '호출 접수 (조치 시작)' : '조치 완료 처리';
-      document.getElementById('actionModalInfo').innerHTML = `
-        <div class="font-bold text-slate-800">[${escapeHtml(currentPlant)}] ${escapeHtml(target.line)} · ${escapeHtml(target.process)} (${escapeHtml(target.typeLabel)})</div>
-        <div class="mt-1">${(target.symptoms || []).map(s => '#' + escapeHtml(s)).join(' ')} ${escapeHtml(target.memo || '')}</div>
-      `;
-      document.getElementById('actionResponder').value = target.responder || '';
-      document.getElementById('actionNote').value = target.actionNote || '';
-      document.getElementById('actionNoteWrapper').classList.toggle('hidden', mode !== 'complete');
-
-      const confirmBtn = document.getElementById('actionConfirmBtn');
-      confirmBtn.className = mode === 'accept'
-        ? 'flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm'
-        : 'flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm';
-      confirmBtn.textContent = mode === 'accept' ? '접수 확인' : '완료 저장';
-
-      document.getElementById('actionModal').classList.remove('hidden');
-    }
-
-    function closeActionModal() {
-      document.getElementById('actionModal').classList.add('hidden');
-      actionTargetId = null;
-      actionTargetMode = null;
-      clearPhoto('action');
-    }
-
-    function confirmActionModal() {
-      const responder = document.getElementById('actionResponder').value.trim();
-      const actionNote = document.getElementById('actionNote').value.trim();
-      if (!responder) {
-        showToast('담당자 이름을 입력해 주세요.');
-        return;
-      }
-
-      const targetCall = calls.find(c => c.id === actionTargetId);
-      const completedTs = Date.now();
-      const updateData = actionTargetMode === 'accept'
-        ? { status: 'in_progress', responder, acceptedAt: completedTs }
-        : {
-            status: 'completed',
-            responder,
-            actionNote,
-            actionPhoto: pendingActionPhoto || '',
-            completedAt: completedTs
-          };
-
-      if (actionTargetMode === 'complete' && targetCall) {
-        sendTeamsNotification({ ...targetCall, ...updateData }, 'completed');
-      }
-
-      if (isFirebaseMode) {
-        firestoreCallsDoc().doc(actionTargetId).update(updateData).then(() => {
-          closeActionModal();
-          showToast(actionTargetMode === 'accept' ? '조치 접수가 완료되었습니다.' : '조치 완료 처리되었습니다.');
-        }).catch((err) => {
-          console.error(err);
-          showToast('업데이트 실패 (사진 용량 또는 규칙 확인)');
-        });
-      } else {
-        const idx = calls.findIndex(c => c.id === actionTargetId);
-        if (idx !== -1) {
-          calls[idx] = { ...calls[idx], ...updateData };
-          saveLocalCalls();
-          renderAll();
-        }
-        closeActionModal();
-        showToast(actionTargetMode === 'accept' ? '조치 접수가 완료되었습니다.' : '조치 완료 처리되었습니다.');
-      }
-    }
-
-    // 이력 사진 및 내용 수정 모달 로직
-    let editingHistoryId = null;
-    let editingCallPhotoData = '';
-    let editingActionPhotoData = '';
-
-    function refreshEditPhotoPreviews() {
-      const callWrap = document.getElementById('editCallPhotoPreviewWrap');
-      const callImg = document.getElementById('editCallPhotoPreviewImg');
-      const callEmpty = document.getElementById('editCallPhotoEmptyText');
-      if (editingCallPhotoData) {
-        callImg.src = editingCallPhotoData;
-        callWrap.classList.remove('hidden');
-        callEmpty.classList.add('hidden');
-      } else {
-        callImg.src = '';
-        callWrap.classList.add('hidden');
-        callEmpty.classList.remove('hidden');
-      }
-
-      const actWrap = document.getElementById('editActionPhotoPreviewWrap');
-      const actImg = document.getElementById('editActionPhotoPreviewImg');
-      const actEmpty = document.getElementById('editActionPhotoEmptyText');
-      if (editingActionPhotoData) {
-        actImg.src = editingActionPhotoData;
-        actWrap.classList.remove('hidden');
-        actEmpty.classList.add('hidden');
-      } else {
-        actImg.src = '';
-        actWrap.classList.add('hidden');
-        actEmpty.classList.remove('hidden');
-      }
-    }
-
-    function openEditHistoryModal(id) {
-      const target = calls.find(c => c.id === id);
-      if (!target) return;
-      editingHistoryId = id;
-      editingCallPhotoData = target.callPhoto || '';
-      editingActionPhotoData = target.actionPhoto || '';
-
-      document.getElementById('editHistoryPlantBadge').textContent = currentPlant;
-      document.getElementById('editHistorySummaryBox').textContent =
-        `${target.line} · ${target.process} (${target.typeLabel}) | ${formatDateTime(target.createdAt)}`;
-      document.getElementById('editCallerInput').value = target.caller || '';
-      document.getElementById('editResponderInput').value = target.responder || '';
-      document.getElementById('editMemoInput').value = target.memo || '';
-      document.getElementById('editActionNoteInput').value = target.actionNote || '';
-      document.getElementById('editCallPhotoInput').value = '';
-      document.getElementById('editActionPhotoInput').value = '';
-
-      refreshEditPhotoPreviews();
-      document.getElementById('editHistoryModal').classList.remove('hidden');
-    }
-
-    function closeEditHistoryModal() {
-      editingHistoryId = null;
-      editingCallPhotoData = '';
-      editingActionPhotoData = '';
-      document.getElementById('editHistoryModal').classList.add('hidden');
-    }
-
-    async function handleEditPhotoSelect(event, kind) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      try {
-        showToast('사진을 최적화하는 중...');
-        const dataUrl = await compressImageFile(file, 800, 0.72);
-        if (kind === 'call') {
-          editingCallPhotoData = dataUrl;
-        } else {
-          editingActionPhotoData = dataUrl;
-        }
-        refreshEditPhotoPreviews();
-        showToast('새 사진이 적용되었습니다. [수정 내용 저장]을 눌러 반영하세요.');
-      } catch (err) {
-        console.error(err);
-        showToast('이미지 처리 중 오류가 발생했습니다.');
-      }
-    }
-
-    function removeEditPhoto(kind) {
-      if (kind === 'call') {
-        editingCallPhotoData = '';
-        document.getElementById('editCallPhotoInput').value = '';
-      } else {
-        editingActionPhotoData = '';
-        document.getElementById('editActionPhotoInput').value = '';
-      }
-      refreshEditPhotoPreviews();
-    }
-
-    function saveEditedHistory() {
-      if (!editingHistoryId) return;
-      const updateData = {
-        caller: (document.getElementById('editCallerInput')?.value || '').trim() || '현장 작업자',
-        responder: (document.getElementById('editResponderInput')?.value || '').trim(),
-        memo: (document.getElementById('editMemoInput')?.value || '').trim(),
-        actionNote: (document.getElementById('editActionNoteInput')?.value || '').trim(),
-        callPhoto: editingCallPhotoData || '',
-        actionPhoto: editingActionPhotoData || ''
-      };
-
-      if (isFirebaseMode) {
-        firestoreCallsDoc().doc(editingHistoryId).update(updateData).then(() => {
-          closeEditHistoryModal();
-          showToast('✅ 이력 사진 및 내용이 수정되었습니다.');
-        }).catch((err) => {
-          console.error(err);
-          showToast('수정 실패 (사진 용량 또는 Firebase 규칙 확인)');
-        });
-      } else {
-        const idx = calls.findIndex(c => c.id === editingHistoryId);
-        if (idx !== -1) {
-          calls[idx] = { ...calls[idx], ...updateData };
-          saveLocalCalls();
-          renderAll();
-        }
-        closeEditHistoryModal();
-        showToast('✅ 이력 사진 및 내용이 수정되었습니다.');
-      }
-    }
-
-    function renderStatsAndHistory() {
-      const startVal = document.getElementById('historyStartDate')?.value || '';
-      const endVal = document.getElementById('historyEndDate')?.value || '';
-
-      const periodLabelEl = document.getElementById('periodSummaryLabel');
-      const kpiTotalLabelEl = document.getElementById('kpiTotalLabel');
-      if (!startVal && !endVal) {
-        periodLabelEl.textContent = '전체 기간';
-        kpiTotalLabelEl.textContent = '전체 발생';
-      } else if (startVal && endVal && startVal === endVal) {
-        periodLabelEl.textContent = startVal;
-        kpiTotalLabelEl.textContent = '선택일 발생';
-      } else {
-        periodLabelEl.textContent = `${startVal || '처음'} ~ ${endVal || '현재'}`;
-        kpiTotalLabelEl.textContent = '기간 총 발생';
-      }
-
-      const periodCalls = getPeriodFilteredCalls();
-      const openCalls = periodCalls.filter(c => c.status !== 'completed');
-      const completedCalls = periodCalls.filter(c => c.status === 'completed' && c.completedAt);
-
-      document.getElementById('kpiTotalPeriod').textContent = periodCalls.length;
-      document.getElementById('kpiOpenPeriod').textContent = openCalls.length;
-
-      if (completedCalls.length > 0) {
-        const avgMs = completedCalls.reduce((sum, c) => sum + Math.max(0, c.completedAt - c.createdAt), 0) / completedCalls.length;
-        document.getElementById('kpiAvgTime').textContent = formatDurationMin(avgMs);
-      } else {
-        document.getElementById('kpiAvgTime').textContent = '-';
-      }
-
-      const total = periodCalls.length || 1;
-      const typeStatsBox = document.getElementById('statsByType');
-      typeStatsBox.innerHTML = CALL_TYPES.map((t) => {
-        const cnt = periodCalls.filter(c => c.typeId === t.id).length;
-        const pct = periodCalls.length ? Math.round((cnt / total) * 100) : 0;
-        return `
-          <div class="space-y-1">
-            <div class="flex justify-between text-xs">
-              <span class="font-semibold">${t.label}</span>
-              <span class="font-bold pc-subtext text-slate-500">${cnt}건 (${pct}%)</span>
-            </div>
-            <div class="w-full h-2 bg-slate-200/60 rounded-full overflow-hidden">
-              <div class="h-full ${t.bar} rounded-full transition-all" style="width: ${pct}%"></div>
+            <div class="conveyor-track"><div class="conveyor-bar"></div></div>
+            <div class="line-run-sub">
+              <span>${sub}</span>
+              <span>LIVE</span>
             </div>
           </div>
         `;
       }).join('');
+    }
 
-      const lineMap = {};
-      periodCalls.forEach(c => { lineMap[c.line] = (lineMap[c.line] || 0) + 1; });
-      const lineEntries = Object.entries(lineMap).sort((a, b) => b[1] - a[1]);
-      const lineStatsBox = document.getElementById('statsByLine');
-      if (lineEntries.length === 0) {
-        lineStatsBox.innerHTML = '<div class="text-xs pc-subtext text-slate-400">선택 기간 내 집계된 이력이 없습니다.</div>';
+    function render() {
+      updateClock();
+      const lines = PLANT_LINES[state.plant] || [];
+      document.getElementById('bannerPlant').textContent = state.plant;
+      document.getElementById('sectionTitle').textContent = `🔴 ${state.plant} 라인 가동 상태 및 실시간 발생 현황`;
+
+      const callLineSelect = document.getElementById('callLineSelect');
+      callLineSelect.innerHTML = lines.map((l) => `<option value="${l}">${l}</option>`).join('');
+
+      const plantCalls = state.activeCalls.filter((c) => c.plant === state.plant);
+      const waitingCnt = plantCalls.filter((c) => c.status === '대기중').length;
+      const workingCnt = plantCalls.filter((c) => c.status === '조치중').length;
+
+      document.getElementById('kpiWaiting').textContent = waitingCnt;
+      document.getElementById('kpiWorking').textContent = workingCnt;
+      document.getElementById('kpiDone').textContent = state.completedCalls.length;
+      const avgSec = state.completedCalls.length
+        ? Math.round(state.completedCalls.reduce((s, x) => s + x.sec, 0) / state.completedCalls.length)
+        : 0;
+      document.getElementById('kpiAvg').textContent = `${avgSec}초`;
+
+      // Chips
+      const lineChips = document.getElementById('lineChips');
+      lineChips.innerHTML = ['전체 라인', ...lines].map((l) => `
+        <button class="chip ${state.lineFilter === l ? 'active-dark' : ''}" onclick="selectLineFilter('${l}')">${l}</button>
+      `).join('');
+
+      const typeChips = document.getElementById('typeChips');
+      typeChips.innerHTML = CALL_TYPES.map((t) => `
+        <button class="chip ${state.typeFilter === t ? 'active-blue' : ''}" onclick="selectTypeFilter('${t}')">${t}</button>
+      `).join('');
+
+      // 라인별 가동중 애니메이션 렌더
+      renderLineRunningAnimation(lines, plantCalls);
+
+      // Filtered active calls
+      const filtered = plantCalls.filter((c) => {
+        if (state.lineFilter !== '전체 라인' && c.line !== state.lineFilter) return false;
+        if (state.typeFilter !== '전체 유형' && c.type !== state.typeFilter) return false;
+        return true;
+      });
+
+      const box = document.getElementById('activeCallsBox');
+      if (!filtered.length) {
+        box.innerHTML = `
+          <div class="empty-ok">
+            <div class="empty-ok-icon">✓</div>
+            <div style="font-size:16px;font-weight:800;">${state.plant} 미조치 호출이 없습니다</div>
+            <div style="font-size:12px;color:#64748b;margin-top:4px;">선택된 공장의 모든 라인이 정상 가동 중입니다.</div>
+          </div>
+        `;
       } else {
-        const maxCnt = lineEntries[0][1] || 1;
-        lineStatsBox.innerHTML = lineEntries.map(([lineName, cnt]) => {
-          const pct = Math.round((cnt / maxCnt) * 100);
-          return `
-            <div class="space-y-1">
-              <div class="flex justify-between text-xs">
-                <span class="font-semibold">${escapeHtml(lineName)}</span>
-                <span class="font-bold pc-subtext text-slate-500">${cnt}건</span>
-              </div>
-              <div class="w-full h-2 bg-slate-200/60 rounded-full overflow-hidden">
-                <div class="h-full bg-blue-600 rounded-full transition-all" style="width: ${pct}%"></div>
-              </div>
+        box.innerHTML = filtered.map((c) => `
+          <div class="call-card ${c.status === '조치중' ? 'working' : ''}">
+            <div>
+              <div style="font-size:14px;font-weight:800;">${c.line} · ${c.proc} (${c.type})</div>
+              <div style="font-size:12px;color:#475569;margin-top:4px;">상태: <strong>${c.status}</strong> ${c.worker ? `· 담당: ${c.worker}` : ''}</div>
             </div>
-          `;
-        }).join('');
-      }
-
-      const filteredHistory = getFilteredHistoryList();
-      document.getElementById('historyFilteredCount').textContent = filteredHistory.length;
-
-      const listBox = document.getElementById('historyList');
-      if (filteredHistory.length === 0) {
-        listBox.innerHTML = '<div class="md:col-span-2 py-8 text-center text-xs pc-subtext text-slate-400">선택한 기간 및 조건에 맞는 이력이 없습니다.</div>';
-      } else {
-        listBox.innerHTML = filteredHistory.map((c) => {
-          const statusLabel = c.status === 'waiting'
-            ? '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">대기중</span>'
-            : c.status === 'in_progress'
-              ? '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[10px] font-bold">조치중</span>'
-              : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">조치완료</span>';
-          const dur = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
-
-          const photoStrip = (c.callPhoto || c.actionPhoto)
-            ? `<div class="grid grid-cols-2 gap-2 pt-1.5">
-                ${c.callPhoto
-                  ? `<div onclick="openPhotoViewer('${c.callPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} (발생 사진)')" class="cursor-pointer relative rounded-lg overflow-hidden border border-slate-300 bg-black">
-                       <img src="${c.callPhoto}" alt="발생" class="w-full h-24 object-cover" />
-                       <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-red-600/90 text-white text-[9px] font-bold">발생 시</span>
-                     </div>`
-                  : `<div class="rounded-lg border border-dashed border-slate-300/60 h-24 flex items-center justify-center text-[10px] text-slate-400">발생 사진 없음</div>`
-                }
-                ${c.actionPhoto
-                  ? `<div onclick="openPhotoViewer('${c.actionPhoto}', '${escapeHtml(currentPlant)} · ${escapeHtml(c.line)} (조치 사진)')" class="cursor-pointer relative rounded-lg overflow-hidden border border-slate-300 bg-black">
-                       <img src="${c.actionPhoto}" alt="조치완료" class="w-full h-24 object-cover" />
-                       <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[9px] font-bold">조치 후</span>
-                     </div>`
-                  : `<div class="rounded-lg border border-dashed border-slate-300/60 h-24 flex items-center justify-center text-[10px] text-slate-400">조치 사진 없음</div>`
-                }
-              </div>`
-            : '';
-
-          return `
-            <div class="pc-memo p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1.5 text-xs flex flex-col justify-between">
-              <div class="space-y-1">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="font-bold">${escapeHtml(c.line)} · ${escapeHtml(c.process)}</div>
-                  <div class="flex items-center gap-1">
-                    ${statusLabel}
-                    <button type="button" onclick="openEditHistoryModal('${c.id}')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-blue-600 hover:bg-blue-50">사진/수정</button>
-                    <button type="button" onclick="deleteCall('${c.id}')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-red-500 hover:bg-red-50">삭제</button>
-                  </div>
-                </div>
-                <div class="pc-subtext text-slate-600 font-semibold">${escapeHtml(c.typeLabel)} ${(c.symptoms || []).map(s => '#' + escapeHtml(s)).join(' ')}</div>
-                ${c.memo ? `<div class="pc-subtext text-slate-600">내용: ${escapeHtml(c.memo)}</div>` : ''}
-                ${c.actionNote ? `<div class="text-emerald-600 font-semibold">조치: ${escapeHtml(c.actionNote)}</div>` : ''}
-                ${photoStrip}
-              </div>
-              <div class="flex items-center justify-between text-[10px] pc-subtext text-slate-400 pt-1.5 border-t border-slate-200/40">
-                <span>${formatDateTime(c.createdAt)} · 호출: ${escapeHtml(c.caller || '-')}</span>
-                <span>담당: ${escapeHtml(c.responder || '-')} / 소요: ${dur}</span>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    async function downloadPhotoExcel() {
-      const exportList = getFilteredHistoryList();
-      if (exportList.length === 0) {
-        showToast('선택된 기간/조건에 다운로드할 이력이 없습니다.');
-        return;
-      }
-
-      if (typeof ExcelJS === 'undefined') {
-        showToast('엑셀 생성 라이브러리를 불러오는 중입니다. 잠시 후 다시 눌러주세요.');
-        return;
-      }
-
-      try {
-        showToast(`[${currentPlant}] 사진 포함 엑셀(.xlsx) 생성 중...`);
-
-        const startVal = document.getElementById('historyStartDate')?.value || '';
-        const endVal = document.getElementById('historyEndDate')?.value || '';
-        const periodText = (startVal || endVal) ? `${startVal || '처음'} ~ ${endVal || '현재'}` : '전체 기간';
-        const suffix = `${plantSlug(currentPlant)}_${(startVal || endVal) ? `${startVal || 'start'}_${endVal || 'end'}` : formatDateYMD(Date.now())}`;
-
-        const workbook = new ExcelJS.Workbook();
-        workbook.creator = `스마트 안돈 (${currentPlant})`;
-        workbook.created = new Date();
-
-        const ws = workbook.addWorksheet(`${currentPlant}이력`, {
-          views: [{ state: 'frozen', ySplit: 3 }]
-        });
-
-        ws.columns = [
-          { key: 'no', width: 6 },
-          { key: 'createdAt', width: 18 },
-          { key: 'lineProc', width: 22 },
-          { key: 'typeLabel', width: 13 },
-          { key: 'detail', width: 28 },
-          { key: 'caller', width: 12 },
-          { key: 'callPhoto', width: 24 },
-          { key: 'status', width: 11 },
-          { key: 'responder', width: 12 },
-          { key: 'actionNote', width: 28 },
-          { key: 'actionPhoto', width: 24 },
-          { key: 'completedAt', width: 18 },
-          { key: 'duration', width: 13 }
-        ];
-
-        ws.mergeCells('A1:M1');
-        const titleCell = ws.getCell('A1');
-        titleCell.value = `${currentPlant} 스마트 안돈(Andon) 조치 이력 리포트`;
-        titleCell.font = { name: '맑은 고딕', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
-        titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
-        titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-        ws.getRow(1).height = 32;
-
-        ws.mergeCells('A2:M2');
-        const metaCell = ws.getCell('A2');
-        metaCell.value = `공장: ${currentPlant}   |   조회 기간: ${periodText}   |   총 건수: ${exportList.length}건   |   출력일시: ${formatDateTime(Date.now())}`;
-        metaCell.font = { name: '맑은 고딕', size: 10, bold: true, color: { argb: 'FF334155' } };
-        metaCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
-        metaCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-        ws.getRow(2).height = 22;
-
-        const headerTexts = [
-          'No', '발생일시', '라인 / 공정', '호출유형', '증상 및 상세내용',
-          '호출자', '발생 시 사진', '상태', '담당자', '조치내용',
-          '조치 후 사진', '완료일시', '소요시간'
-        ];
-        const headerRow = ws.getRow(3);
-        headerRow.values = headerTexts;
-        headerRow.height = 26;
-        headerRow.eachCell((cell) => {
-          cell.font = { name: '맑은 고딕', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
-          cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-          cell.border = {
-            top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-            left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-            bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-            right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
-          };
-        });
-
-        exportList.forEach((c, idx) => {
-          const rowNumber = idx + 4;
-          const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
-          const durMin = c.completedAt ? formatDurationMin(c.completedAt - c.createdAt) : '-';
-          const symptomsStr = (c.symptoms || []).map(s => `#${s}`).join(', ');
-          const detailText = [symptomsStr, c.memo].filter(Boolean).join('\n') || '-';
-          const hasAnyPhoto = Boolean(c.callPhoto || c.actionPhoto);
-
-          const row = ws.getRow(rowNumber);
-          row.values = [
-            idx + 1,
-            formatDateTime(c.createdAt),
-            `${c.line}\n${c.process}`,
-            c.typeLabel,
-            detailText,
-            c.caller || '-',
-            c.callPhoto ? '' : '사진 없음',
-            statusKr,
-            c.responder || '-',
-            c.actionNote || '-',
-            c.actionPhoto ? '' : '사진 없음',
-            c.completedAt ? formatDateTime(c.completedAt) : '-',
-            durMin
-          ];
-
-          row.height = hasAnyPhoto ? 95 : 32;
-
-          row.eachCell((cell, colNum) => {
-            cell.font = { name: '맑은 고딕', size: 9.5, color: { argb: 'FF0F172A' } };
-            cell.alignment = {
-              vertical: 'middle',
-              horizontal: [1, 2, 4, 6, 7, 8, 9, 11, 12, 13].includes(colNum) ? 'center' : 'left',
-              wrapText: true
-            };
-            if (idx % 2 === 1) {
-              cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
-            }
-            if (colNum === 8) {
-              const statusArgb = c.status === 'waiting' ? 'FFDC2626' : c.status === 'in_progress' ? 'FF2563EB' : 'FF059669';
-              cell.font = { name: '맑은 고딕', size: 9.5, bold: true, color: { argb: statusArgb } };
-            }
-            if ((colNum === 7 && !c.callPhoto) || (colNum === 11 && !c.actionPhoto)) {
-              cell.font = { name: '맑은 고딕', size: 8.5, color: { argb: 'FF94A3B8' } };
-            }
-            cell.border = {
-              top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-              left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-              bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-              right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
-            };
-          });
-
-          if (c.callPhoto && c.callPhoto.startsWith('data:image/')) {
-            try {
-              const ext = c.callPhoto.includes('image/png') ? 'png' : 'jpeg';
-              const imgId = workbook.addImage({ base64: c.callPhoto, extension: ext });
-              ws.addImage(imgId, {
-                tl: { col: 6.12, row: rowNumber - 1 + 0.08 },
-                ext: { width: 150, height: 112 }
-              });
-            } catch (e) {
-              console.error('발생 사진 엑셀 삽입 오류:', e);
-            }
-          }
-
-          if (c.actionPhoto && c.actionPhoto.startsWith('data:image/')) {
-            try {
-              const ext = c.actionPhoto.includes('image/png') ? 'png' : 'jpeg';
-              const imgId = workbook.addImage({ base64: c.actionPhoto, extension: ext });
-              ws.addImage(imgId, {
-                tl: { col: 10.12, row: rowNumber - 1 + 0.08 },
-                ext: { width: 150, height: 112 }
-              });
-            } catch (e) {
-              console.error('조치 사진 엑셀 삽입 오류:', e);
-            }
-          }
-        });
-
-        const buffer = await workbook.xlsx.writeBuffer();
-        const blob = new Blob([buffer], {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `안돈_조치이력_${suffix}.xlsx`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-
-        showToast(`✅ [${currentPlant}] 사진 포함 엑셀(.xlsx) 다운로드 완료`);
-      } catch (err) {
-        console.error('엑셀 생성 오류:', err);
-        showToast('엑셀 파일 생성 중 오류가 발생했습니다.');
-      }
-    }
-
-    function downloadCSV() {
-      const exportList = getFilteredHistoryList();
-      if (exportList.length === 0) {
-        showToast('선택된 기간/조건에 다운로드할 이력이 없습니다.');
-        return;
-      }
-
-      const headers = ['공장', '발생일시', '라인', '공정', '호출유형', '증상태그', '상세내용', '호출자', '발생사진첨부', '상태', '담당자', '조치내용', '조치사진첨부', '완료일시', '소요시간(분)'];
-      const rows = exportList.map((c) => {
-        const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
-        const durMin = c.completedAt ? ((c.completedAt - c.createdAt) / 60000).toFixed(1) : '';
-        return [
-          currentPlant,
-          formatDateTime(c.createdAt),
-          c.line,
-          c.process,
-          c.typeLabel,
-          (c.symptoms || []).join(', '),
-          c.memo || '',
-          c.caller || '',
-          c.callPhoto ? 'Y' : 'N',
-          statusKr,
-          c.responder || '',
-          c.actionNote || '',
-          c.actionPhoto ? 'Y' : 'N',
-          c.completedAt ? formatDateTime(c.completedAt) : '',
-          durMin
-        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
-      });
-
-      const startVal = document.getElementById('historyStartDate')?.value || '';
-      const endVal = document.getElementById('historyEndDate')?.value || '';
-      const suffix = `${plantSlug(currentPlant)}_${(startVal || endVal) ? `${startVal || 'start'}_${endVal || 'end'}` : formatDateYMD(Date.now())}`;
-
-      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `andon_history_${suffix}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(`CSV 다운로드 완료 (${exportList.length}건)`);
-    }
-
-    function openSettingsModal(tab = 'lines') {
-      renderLineManager();
-      renderTagManager();
-      populateTeamsForm();
-      document.getElementById('alarmRepeatSelect').value = String(alarmRepeatSeconds);
-      switchSettingsTab(tab);
-      document.getElementById('settingsModal').classList.remove('hidden');
-    }
-
-    function closeSettingsModal() {
-      document.getElementById('settingsModal').classList.add('hidden');
-    }
-
-    function switchSettingsTab(tab) {
-      document.getElementById('settingsPanelLines').classList.toggle('hidden', tab !== 'lines');
-      document.getElementById('settingsPanelTags').classList.toggle('hidden', tab !== 'tags');
-      document.getElementById('settingsPanelTeams').classList.toggle('hidden', tab !== 'teams');
-
-      ['lines', 'tags', 'teams'].forEach((t) => {
-        const btn = document.getElementById(`settingsTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
-        if (!btn) return;
-        btn.className = (t === tab)
-          ? 'py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40'
-          : 'py-2.5 text-slate-500 border-b-2 border-transparent';
-      });
-    }
-
-    const PLANT_PASS_LOCAL_KEY = 'mobile_andon_plant_pass_v1';
-    const DEFAULT_PLANT_PASS = '0000';
-    let plantAccessPassword = DEFAULT_PLANT_PASS;
-    let pendingGatewayPlant = '화성공장';
-    let unsubscribePassFn = null;
-
-    function loadPlantPasswordLocal() {
-      try {
-        const saved = localStorage.getItem(PLANT_PASS_LOCAL_KEY);
-        plantAccessPassword = (saved && String(saved).trim().length > 0) ? String(saved).trim() : DEFAULT_PLANT_PASS;
-      } catch {
-        plantAccessPassword = DEFAULT_PLANT_PASS;
-      }
-    }
-
-    function subscribePlantPasswordFirebase() {
-      if (!isFirebaseMode || !db || unsubscribePassFn) return;
-      unsubscribePassFn = db.collection('andon_config').doc('plant_access').onSnapshot((doc) => {
-        if (doc.exists && doc.data().password) {
-          plantAccessPassword = String(doc.data().password);
-          localStorage.setItem(PLANT_PASS_LOCAL_KEY, plantAccessPassword);
-        } else {
-          db.collection('andon_config').doc('plant_access').set({ password: plantAccessPassword }).catch(console.error);
-        }
-      }, (err) => {
-        console.error('공장 패스워드 구독 오류:', err);
-      });
-    }
-
-    function highlightGatewayPlantButtons() {
-      document.querySelectorAll('.gateway-plant-btn').forEach((btn) => {
-        const p = btn.getAttribute('data-gateway-plant');
-        const active = p === pendingGatewayPlant;
-        btn.className = active
-          ? 'gateway-plant-btn p-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-left transition shadow-xs'
-          : 'gateway-plant-btn p-4 rounded-xl border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50/60 text-left transition group';
-      });
-    }
-
-    function selectGatewayPlant(plantName) {
-      if (!PLANTS.includes(plantName)) return;
-      pendingGatewayPlant = plantName;
-      highlightGatewayPlantButtons();
-      document.getElementById('gatewayPasswordInput').focus();
-    }
-
-    function openPlantGateway() {
-      loadPlantPasswordLocal();
-      if (isFirebaseMode) subscribePlantPasswordFirebase();
-      pendingGatewayPlant = currentPlant;
-      highlightGatewayPlantButtons();
-      const pwInput = document.getElementById('gatewayPasswordInput');
-      const errEl = document.getElementById('gatewayPasswordError');
-      if (pwInput) pwInput.value = '';
-      if (errEl) errEl.classList.add('hidden');
-      document.getElementById('gatewayPwChangePanel')?.classList.add('hidden');
-
-      const modal = document.getElementById('plantGatewayModal');
-      if (modal) modal.classList.remove('hidden');
-      setTimeout(() => pwInput?.focus(), 80);
-    }
-
-    function closePlantGateway() {
-      const modal = document.getElementById('plantGatewayModal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function confirmGatewayPlantSelection() {
-      const pwInput = document.getElementById('gatewayPasswordInput');
-      const errEl = document.getElementById('gatewayPasswordError');
-      const entered = (pwInput?.value || '').trim();
-
-      if (entered !== plantAccessPassword) {
-        if (errEl) errEl.classList.remove('hidden');
-        pwInput?.focus();
-        showToast('패스워드가 올바르지 않습니다. (초기 패스워드: 0000)');
-        return;
-      }
-
-      if (errEl) errEl.classList.add('hidden');
-      const targetPlant = PLANTS.includes(pendingGatewayPlant) ? pendingGatewayPlant : currentPlant;
-      document.getElementById('plantSelect').value = targetPlant;
-      closePlantGateway();
-
-      if (targetPlant !== currentPlant) {
-        onPlantChange();
-      } else {
-        localStorage.setItem(SELECTED_PLANT_KEY, currentPlant);
-        showToast(`🏭 '${currentPlant}'으로 입장했습니다.`);
-      }
-    }
-
-    function toggleGatewayPwChange() {
-      const panel = document.getElementById('gatewayPwChangePanel');
-      if (!panel) return;
-      panel.classList.toggle('hidden');
-      if (!panel.classList.contains('hidden')) {
-        document.getElementById('currentPwInput').value = '';
-        document.getElementById('newPwInput').value = '';
-        document.getElementById('confirmNewPwInput').value = '';
-        document.getElementById('currentPwInput').focus();
-      }
-    }
-
-    function persistPlantPassword(newPw) {
-      plantAccessPassword = newPw;
-      localStorage.setItem(PLANT_PASS_LOCAL_KEY, newPw);
-      if (isFirebaseMode && db) {
-        db.collection('andon_config').doc('plant_access').set({ password: newPw, updatedAt: Date.now() }).catch(console.error);
-      }
-    }
-
-    function saveNewPlantPassword() {
-      const curPw = (document.getElementById('currentPwInput')?.value || '').trim();
-      const nextPw = (document.getElementById('newPwInput')?.value || '').trim();
-      const checkPw = (document.getElementById('confirmNewPwInput')?.value || '').trim();
-
-      if (curPw !== plantAccessPassword) {
-        showToast('현재 패스워드가 일치하지 않습니다.');
-        return;
-      }
-      if (nextPw.length < 4) {
-        showToast('새 패스워드는 4자리 이상으로 입력해 주세요.');
-        return;
-      }
-      if (nextPw !== checkPw) {
-        showToast('새 패스워드와 확인 입력이 일치하지 않습니다.');
-        return;
-      }
-
-      persistPlantPassword(nextPw);
-      document.getElementById('gatewayPwChangePanel').classList.add('hidden');
-      document.getElementById('gatewayPasswordInput').value = nextPw;
-      showToast('✅ 공장 선택 패스워드가 변경되었습니다.');
-    }
-
-    function resetPlantPasswordToDefault() {
-      const curPw = (document.getElementById('currentPwInput')?.value || '').trim();
-      if (curPw !== plantAccessPassword) {
-        showToast('초기화하려면 현재 패스워드를 먼저 입력하세요.');
-        return;
-      }
-      persistPlantPassword(DEFAULT_PLANT_PASS);
-      document.getElementById('gatewayPwChangePanel').classList.add('hidden');
-      document.getElementById('gatewayPasswordInput').value = DEFAULT_PLANT_PASS;
-      showToast('패스워드가 초기값(0000)으로 초기화되었습니다.');
-    }
-
-    function renderLineManager() {
-      const box = document.getElementById('lineManagerList');
-      box.innerHTML = linesConfig.map((line, idx) => {
-        const procs = line.processes || [];
-        return `
-        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-sm font-extrabold text-slate-800">${escapeHtml(line.name)}</span>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="moveLine(${idx}, -1)" title="라인 위로" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-600 disabled:opacity-30">▲</button>
-              <button type="button" onclick="moveLine(${idx}, 1)" title="라인 아래로" ${idx === linesConfig.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-600 disabled:opacity-30">▼</button>
-              <button type="button" onclick="deleteLine(${idx})" class="ml-1 text-xs font-bold text-red-500 hover:underline">라인 삭제</button>
+            <div style="display:flex;gap:6px;">
+              ${c.status === '대기중' ? `<button class="btn btn-blue" onclick="acceptCall(${c.id})">조치 접수</button>` : ''}
+              <button class="btn btn-green" onclick="completeCall(${c.id})">조치 완료</button>
             </div>
           </div>
-          <div class="space-y-1.5">
-            ${procs.map((p, pIdx) => `
-              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">
-                <span class="truncate"><span class="text-slate-400 font-mono mr-1.5">${pIdx + 1}.</span>${escapeHtml(p)}</span>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="moveProcess(${idx}, ${pIdx}, -1)" title="공정 순서 앞으로" ${pIdx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700 disabled:opacity-30">↑</button>
-                  <button type="button" onclick="moveProcess(${idx}, ${pIdx}, 1)" title="공정 순서 뒤로" ${pIdx === procs.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700 disabled:opacity-30">↓</button>
-                  <button type="button" onclick="deleteProcess(${idx}, ${pIdx})" title="공정 삭제" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-red-500 font-bold">×</button>
-                </div>
-              </div>
-            `).join('')}
+        `).join('');
+      }
+
+      // Recent list
+      document.getElementById('recentCount').textContent = state.completedCalls.length;
+      document.getElementById('recentList').innerHTML = state.completedCalls.slice(0, 6).map((r) => `
+        <div class="recent-item">
+          <div style="display:flex;justify-content:space-between;font-weight:800;">
+            <span>${r.line} · ${r.proc} (${r.type})</span>
+            <span style="color:#16a34a;">소요 ${r.sec}초</span>
           </div>
-          <div class="flex gap-1.5">
-            <input id="newProc_${idx}" type="text" placeholder="세부 공정 추가 (예: 5공정)" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <button type="button" onclick="addProcess(${idx})" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold shrink-0">공정 추가</button>
-          </div>
+          <div style="color:#64748b;margin-top:3px;">담당: ${r.worker} · ${r.time}</div>
         </div>
-      `;
-      }).join('');
+      `).join('');
     }
 
-    function moveLine(idx, delta) {
-      const targetIdx = idx + delta;
-      if (targetIdx < 0 || targetIdx >= linesConfig.length) return;
-      const temp = linesConfig[idx];
-      linesConfig[idx] = linesConfig[targetIdx];
-      linesConfig[targetIdx] = temp;
-      saveLinesConfig();
-      renderLineManager();
-      renderLineSelectors();
-      renderBoardFilters();
-      showToast('라인 순서가 변경되었습니다.');
-    }
-
-    function moveProcess(lineIdx, procIdx, delta) {
-      const procs = linesConfig[lineIdx]?.processes;
-      if (!Array.isArray(procs)) return;
-      const targetIdx = procIdx + delta;
-      if (targetIdx < 0 || targetIdx >= procs.length) return;
-      const temp = procs[procIdx];
-      procs[procIdx] = procs[targetIdx];
-      procs[targetIdx] = temp;
-      saveLinesConfig();
-      renderLineManager();
-      renderLineSelectors();
-      showToast('공정 순서가 변경되었습니다.');
-    }
-
-    function addLine() {
-      const input = document.getElementById('newLineName');
-      const name = input.value.trim();
-      if (!name) return;
-      if (linesConfig.some(l => l.name === name)) {
-        showToast('이미 존재하는 라인 이름입니다.');
-        return;
-      }
-      linesConfig.push({ name, processes: ['1공정', '2공정'] });
-      input.value = '';
-      saveLinesConfig();
-      showToast(`[${currentPlant}] '${name}' 라인이 추가되었습니다.`);
-    }
-
-    function deleteLine(idx) {
-      if (linesConfig.length <= 1) {
-        showToast('최소 1개의 라인은 유지해야 합니다.');
-        return;
-      }
-      const removed = linesConfig.splice(idx, 1)[0];
-      saveLinesConfig();
-      showToast(`[${currentPlant}] '${removed.name}' 라인이 삭제되었습니다.`);
-    }
-
-    function addProcess(lineIdx) {
-      const input = document.getElementById(`newProc_${lineIdx}`);
-      const proc = input.value.trim();
-      if (!proc) return;
-      if (!linesConfig[lineIdx].processes) linesConfig[lineIdx].processes = [];
-      if (linesConfig[lineIdx].processes.includes(proc)) {
-        showToast('이미 존재하는 공정입니다.');
-        return;
-      }
-      linesConfig[lineIdx].processes.push(proc);
-      input.value = '';
-      saveLinesConfig();
-      showToast(`'${proc}' 공정이 추가되었습니다.`);
-    }
-
-    function deleteProcess(lineIdx, procIdx) {
-      if (linesConfig[lineIdx].processes.length <= 1) {
-        showToast('최소 1개의 공정은 유지해야 합니다.');
-        return;
-      }
-      linesConfig[lineIdx].processes.splice(procIdx, 1);
-      saveLinesConfig();
-    }
-
-    function renderTagManager() {
-      const box = document.getElementById('tagManagerList');
-      box.innerHTML = CALL_TYPES.map((t) => {
-        const list = tagsConfig[t.id] || [];
-        return `
-          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="px-2 py-0.5 rounded-md text-xs font-extrabold ${t.badge}">${t.label}</span>
-              <span class="text-[11px] text-slate-400">${list.length}개</span>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              ${list.map((tag, tIdx) => `
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">
-                  #${escapeHtml(tag)}
-                  <button onclick="deleteTag('${t.id}', ${tIdx})" class="text-slate-400 hover:text-red-500 ml-0.5">×</button>
-                </span>
-              `).join('')}
-            </div>
-            <div class="flex gap-1.5">
-              <input id="newTag_${t.id}" type="text" placeholder="새 증상 태그 입력" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              <button onclick="addTag('${t.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold shrink-0">태그 추가</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function addTag(typeId) {
-      const input = document.getElementById(`newTag_${typeId}`);
-      const tag = input.value.trim();
-      if (!tag) return;
-      if (!tagsConfig[typeId]) tagsConfig[typeId] = [];
-      if (tagsConfig[typeId].includes(tag)) {
-        showToast('이미 존재하는 태그입니다.');
-        return;
-      }
-      tagsConfig[typeId].push(tag);
-      input.value = '';
-      saveTagsConfig();
-      showToast(`'#${tag}' 태그가 추가되었습니다.`);
-    }
-
-    function deleteTag(typeId, tagIdx) {
-      if (!tagsConfig[typeId]) return;
-      tagsConfig[typeId].splice(tagIdx, 1);
-      saveTagsConfig();
-    }
-
-    function openFirebaseGuide() {
-      document.getElementById('guideCurrentState').textContent = isFirebaseMode
-        ? `✅ 현재 Firebase Firestore 실시간 DB와 정상 연동되어 있습니다. (운영 공장: ${currentPlant})`
-        : `⚠️ 현재 로컬 데모 모드입니다. (운영 공장: ${currentPlant})`;
-      document.getElementById('firebaseGuideModal').classList.remove('hidden');
-    }
-
-    function closeFirebaseGuide() {
-      document.getElementById('firebaseGuideModal').classList.add('hidden');
-    }
-
-    function copyFirestoreRules() {
-      const text = document.getElementById('firestoreRulesCode').textContent;
-      navigator.clipboard.writeText(text).then(() => {
-        showToast('Firestore 보안 규칙이 복사되었습니다.');
-      }).catch(() => {
-        showToast('복사에 실패했습니다. 직접 드래그해 복사해 주세요.');
-      });
-    }
-
-    function formatDateYMD(ts) {
-      const d = new Date(ts);
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    }
-
-    function toDatetimeLocalValue(ts) {
-      const d = new Date(ts);
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function formatElapsed(ms) {
-      const totalSec = Math.max(0, Math.floor(ms / 1000));
-      const h = Math.floor(totalSec / 3600);
-      const m = Math.floor((totalSec % 3600) / 60);
-      const s = totalSec % 60;
-      const pad = n => String(n).padStart(2, '0');
-      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
-    }
-
-    function formatDurationMin(ms) {
-      const min = Math.max(0, ms / 60000);
-      if (min < 1) return `${Math.max(1, Math.round(ms / 1000))}초`;
-      return `${min.toFixed(1)}분`;
-    }
-
-    function formatTime(ts) {
-      if (!ts) return '-';
-      const d = new Date(ts);
-      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    }
-
-    function formatDateTime(ts) {
-      if (!ts) return '-';
-      const d = new Date(ts);
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
-    }
-
-    window.addEventListener('error', function(ev) {
-      console.error('스크립트 오류:', ev.message || ev.error);
-    });
-    window.addEventListener('DOMContentLoaded', init);
+    render();
   </script>
 </body>
 </html>
