@@ -29,6 +29,55 @@
     body.tv-dark .pc-card { background-color: #1e293b; border-color: #334155; color: #f8fafc; }
     body.tv-dark .pc-subtext { color: #94a3b8; }
     body.tv-dark .pc-memo { background-color: #0f172a; border-color: #334155; color: #e2e8f0; }
+    @keyframes runningGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.34), 0 4px 12px -2px rgba(16, 185, 129, 0.14);
+        border-color: rgba(16, 185, 129, 0.78);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0), 0 8px 20px -4px rgba(16, 185, 129, 0.30);
+        border-color: rgba(52, 211, 153, 1);
+      }
+    }
+    .running-card {
+      animation: runningGlow 2.6s ease-in-out infinite;
+    }
+    @keyframes flowSweep {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(230%); }
+    }
+    .running-flow-track {
+      position: relative;
+      overflow: hidden;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.16);
+    }
+    .running-flow-bar {
+      position: absolute;
+      inset: 0;
+      width: 48%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0) 0%, #10b981 45%, #34d399 78%, rgba(52, 211, 153, 0) 100%);
+      animation: flowSweep 2.1s linear infinite;
+    }
+    @keyframes radarPing {
+      0% { transform: scale(1); opacity: 0.85; }
+      75%, 100% { transform: scale(2.5); opacity: 0; }
+    }
+    .running-dot-ping {
+      animation: radarPing 1.7s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    @keyframes gearSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .running-gear-spin {
+      animation: gearSpin 6s linear infinite;
+    }
+    body.tv-dark .running-flow-track {
+      background: rgba(52, 211, 153, 0.2);
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 </head>
@@ -816,14 +865,13 @@ service cloud.firestore {
     // 비워두면 오류 없이 '로컬 데모 모드(브라우저 저장)'로 자동 실행됩니다.
     // =========================================================================
     const firebaseConfig = {
-      apiKey: "AIzaSyD-xxxxxxxxxxxxxxxxxxxx",
-      authDomain: "m-andon.firebaseapp.com",
-      projectId: "m-andon",
-      storageBucket: "m-andon.firebasestorage.app",
-      messagingSenderId: "123456789012",
-      appId: "1:123456789012:web:abcdef123456"
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
     };
-
     // =========================================================================
 
     const PLANTS = ['화성공장', '울산공장', '서산공장', '전주공장'];
@@ -2005,30 +2053,48 @@ service cloud.firestore {
 
         let stateStyle = '';
         let badgeHtml = '';
-        let subInfo = `${(line.processes || []).length}개 공정 정상`;
+        let subInfo = `${(line.processes || []).length}개 공정 정상 가동`;
+        let bottomBarHtml = '';
 
         if (waitingCount > 0) {
-          stateStyle = 'border-red-500 bg-gradient-to-br from-red-500/10 to-rose-500/10 waiting-pulse';
-          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">호출대기 ${waitingCount}</span>`;
+          stateStyle = 'border-red-500 bg-gradient-to-br from-red-500/12 to-rose-500/12 waiting-pulse';
+          badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black shadow-xs"><span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>호출대기 ${waitingCount}</span>`;
           subInfo = progressCount > 0 ? `대기 ${waitingCount} · 조치중 ${progressCount}` : `긴급 호출 ${waitingCount}건 발생`;
+          bottomBarHtml = '<div class="h-1.5 rounded-full bg-red-500/25 overflow-hidden"><div class="h-full w-full bg-gradient-to-r from-red-500 via-rose-400 to-red-500 animate-pulse"></div></div>';
         } else if (progressCount > 0) {
-          stateStyle = 'border-blue-500 bg-gradient-to-br from-blue-500/10 to-indigo-500/10';
-          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black">조치중 ${progressCount}</span>`;
+          stateStyle = 'border-blue-500 bg-gradient-to-br from-blue-500/12 to-indigo-500/12';
+          badgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black shadow-xs"><span class="w-1.5 h-1.5 rounded-full bg-sky-200 animate-pulse"></span>조치중 ${progressCount}</span>`;
           subInfo = `담당자 조치 진행 ${progressCount}건`;
+          bottomBarHtml = '<div class="h-1.5 rounded-full bg-blue-500/20 overflow-hidden"><div class="h-full w-2/3 bg-gradient-to-r from-blue-500 to-indigo-400 animate-pulse rounded-full"></div></div>';
         } else {
-          stateStyle = 'border-emerald-400/70 bg-gradient-to-br from-emerald-500/10 to-teal-500/10';
-          badgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>가동중</span>`;
+          stateStyle = 'border-emerald-400/80 bg-gradient-to-br from-emerald-500/12 via-teal-500/8 to-emerald-400/12 running-card';
+          badgeHtml = `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-[10px] font-extrabold shadow-sm shadow-emerald-600/25 shrink-0">
+              <span class="relative flex h-2 w-2">
+                <span class="running-dot-ping absolute inline-flex h-full w-full rounded-full bg-emerald-200"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+              </span>
+              <svg class="w-3 h-3 running-gear-spin text-emerald-100" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>가동중</span>
+            </span>`;
+          bottomBarHtml = '<div class="running-flow-track"><div class="running-flow-bar"></div></div>';
         }
 
-        const ringClass = isSelected ? 'ring-2 ring-blue-500' : '';
+        const ringClass = isSelected ? 'ring-2 ring-blue-500 ring-offset-1' : '';
 
         return `
-          <button type="button" onclick="setBoardLineFilter('${escapeHtml(lineName)}')" class="text-left p-3 rounded-xl border-2 ${stateStyle} ${ringClass} hover:brightness-98 transition flex flex-col justify-between gap-2">
+          <button type="button" onclick="setBoardLineFilter('${escapeHtml(lineName)}')" class="text-left p-3.5 rounded-xl border-2 ${stateStyle} ${ringClass} hover:scale-[1.01] transition flex flex-col justify-between gap-2.5">
             <div class="flex items-center justify-between gap-1.5">
               <span class="text-xs sm:text-sm font-extrabold truncate">${escapeHtml(lineName)}</span>
               ${badgeHtml}
             </div>
-            <div class="text-[11px] pc-subtext text-slate-600 font-semibold truncate">${escapeHtml(subInfo)}</div>
+            <div class="space-y-1.5">
+              <div class="text-[11px] pc-subtext text-slate-600 font-semibold truncate">${escapeHtml(subInfo)}</div>
+              ${bottomBarHtml}
+            </div>
           </button>
         `;
       }).join('');
@@ -2066,10 +2132,24 @@ service cloud.firestore {
 
       if (activeList.length === 0) {
         container.innerHTML = `
-          <div class="md:col-span-2 pc-card bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
-            <div class="text-4xl">✅</div>
-            <div class="text-base font-extrabold">${escapeHtml(currentPlant)} 미조치 호출이 없습니다</div>
-            <div class="text-xs pc-subtext text-slate-400">선택된 공장의 모든 라인이 정상 가동 중입니다.</div>
+          <div class="md:col-span-2 pc-card bg-white rounded-2xl border-2 border-emerald-400/70 running-card p-8 sm:p-10 text-center space-y-3.5">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30 mx-auto">
+              <svg class="w-7 h-7 running-gear-spin" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 text-xs font-extrabold">
+              <span class="relative flex h-2.5 w-2.5">
+                <span class="running-dot-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+              </span>
+              <span>${escapeHtml(currentPlant)} 전 라인 정상 가동중</span>
+            </div>
+            <div class="text-base font-extrabold">현재 미조치 호출이 없습니다</div>
+            <div class="max-w-xs mx-auto pt-1">
+              <div class="running-flow-track"><div class="running-flow-bar"></div></div>
+            </div>
           </div>
         `;
       } else {
@@ -2960,6 +3040,9 @@ service cloud.firestore {
     }
 
     function closeSettingsModal() {
+      editingLineIdx = null;
+      editingProcKey = null;
+      editingTagKey = null;
       document.getElementById('settingsModal').classList.add('hidden');
     }
 
@@ -3125,39 +3208,144 @@ service cloud.firestore {
       showToast('패스워드가 초기값(0000)으로 초기화되었습니다.');
     }
 
+    let editingLineIdx = null;
+    let editingProcKey = null;
+    let editingTagKey = null;
+
     function renderLineManager() {
       const box = document.getElementById('lineManagerList');
+      if (!box) return;
       box.innerHTML = linesConfig.map((line, idx) => {
         const procs = line.processes || [];
+        const isEditingLine = editingLineIdx === idx;
         return `
         <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-sm font-extrabold text-slate-800">${escapeHtml(line.name)}</span>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="moveLine(${idx}, -1)" title="라인 위로" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-600 disabled:opacity-30">▲</button>
-              <button type="button" onclick="moveLine(${idx}, 1)" title="라인 아래로" ${idx === linesConfig.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-600 disabled:opacity-30">▼</button>
-              <button type="button" onclick="deleteLine(${idx})" class="ml-1 text-xs font-bold text-red-500 hover:underline">라인 삭제</button>
-            </div>
+            ${isEditingLine
+              ? `<div class="flex items-center gap-1.5 flex-1">
+                   <input id="editLineInput_${idx}" type="text" value="${escapeHtml(line.name)}" onkeydown="if(event.key==='Enter') saveEditLine(${idx}); if(event.key==='Escape') cancelEditLine();" class="flex-1 rounded-lg border border-blue-400 bg-white px-2.5 py-1 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                   <button type="button" onclick="saveEditLine(${idx})" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold shrink-0">저장</button>
+                   <button type="button" onclick="cancelEditLine()" class="px-2 py-1 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0">취소</button>
+                 </div>`
+              : `<span class="text-sm font-extrabold text-slate-800 truncate">${escapeHtml(line.name)}</span>
+                 <div class="flex items-center gap-1 shrink-0">
+                   <button type="button" onclick="startEditLine(${idx})" title="라인 이름 수정" class="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-blue-50 text-[11px] font-bold text-blue-600">수정</button>
+                   <button type="button" onclick="moveLine(${idx}, -1)" title="라인 위로" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-600 disabled:opacity-30">▲</button>
+                   <button type="button" onclick="moveLine(${idx}, 1)" title="라인 아래로" ${idx === linesConfig.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-600 disabled:opacity-30">▼</button>
+                   <button type="button" onclick="deleteLine(${idx})" class="ml-0.5 text-xs font-bold text-red-500 hover:underline">삭제</button>
+                 </div>`
+            }
           </div>
           <div class="space-y-1.5">
-            ${procs.map((p, pIdx) => `
-              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">
-                <span class="truncate"><span class="text-slate-400 font-mono mr-1.5">${pIdx + 1}.</span>${escapeHtml(p)}</span>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="moveProcess(${idx}, ${pIdx}, -1)" title="공정 순서 앞으로" ${pIdx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700 disabled:opacity-30">↑</button>
-                  <button type="button" onclick="moveProcess(${idx}, ${pIdx}, 1)" title="공정 순서 뒤로" ${pIdx === procs.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700 disabled:opacity-30">↓</button>
-                  <button type="button" onclick="deleteProcess(${idx}, ${pIdx})" title="공정 삭제" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-red-500 font-bold">×</button>
+            ${procs.map((p, pIdx) => {
+              const pKey = `${idx}_${pIdx}`;
+              const isEditingProc = editingProcKey === pKey;
+              if (isEditingProc) {
+                return `
+                  <div class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-blue-50/70 border border-blue-300 text-xs">
+                    <span class="text-slate-400 font-mono shrink-0">${pIdx + 1}.</span>
+                    <input id="editProcInput_${pKey}" type="text" value="${escapeHtml(p)}" onkeydown="if(event.key==='Enter') saveEditProcess(${idx}, ${pIdx}); if(event.key==='Escape') cancelEditProcess();" class="flex-1 rounded-md border border-blue-400 bg-white px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <button type="button" onclick="saveEditProcess(${idx}, ${pIdx})" class="px-2 py-1 rounded-md bg-blue-600 text-white text-[10px] font-bold shrink-0">저장</button>
+                    <button type="button" onclick="cancelEditProcess()" class="px-2 py-1 rounded-md bg-slate-200 text-slate-700 text-[10px] font-bold shrink-0">취소</button>
+                  </div>
+                `;
+              }
+              return `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">
+                  <span class="truncate"><span class="text-slate-400 font-mono mr-1.5">${pIdx + 1}.</span>${escapeHtml(p)}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="startEditProcess(${idx}, ${pIdx})" title="공정 이름 수정" class="px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-[10px] font-bold text-blue-600">수정</button>
+                    <button type="button" onclick="moveProcess(${idx}, ${pIdx}, -1)" title="공정 순서 앞으로" ${pIdx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700 disabled:opacity-30">↑</button>
+                    <button type="button" onclick="moveProcess(${idx}, ${pIdx}, 1)" title="공정 순서 뒤로" ${pIdx === procs.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700 disabled:opacity-30">↓</button>
+                    <button type="button" onclick="deleteProcess(${idx}, ${pIdx})" title="공정 삭제" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-red-500 font-bold">×</button>
+                  </div>
                 </div>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
           <div class="flex gap-1.5">
-            <input id="newProc_${idx}" type="text" placeholder="세부 공정 추가 (예: 5공정)" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="newProc_${idx}" type="text" placeholder="세부 공정 추가 (예: 5공정)" onkeydown="if(event.key==='Enter') addProcess(${idx})" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
             <button type="button" onclick="addProcess(${idx})" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold shrink-0">공정 추가</button>
           </div>
         </div>
       `;
       }).join('');
+    }
+
+    function startEditLine(idx) {
+      editingLineIdx = idx;
+      editingProcKey = null;
+      renderLineManager();
+      setTimeout(() => {
+        const inp = document.getElementById(`editLineInput_${idx}`);
+        if (inp) { inp.focus(); inp.select(); }
+      }, 30);
+    }
+
+    function cancelEditLine() {
+      editingLineIdx = null;
+      renderLineManager();
+    }
+
+    function saveEditLine(idx) {
+      const inp = document.getElementById(`editLineInput_${idx}`);
+      const nextName = (inp?.value || '').trim();
+      if (!nextName) {
+        showToast('라인 이름을 입력해 주세요.');
+        return;
+      }
+      const oldName = linesConfig[idx].name;
+      if (nextName !== oldName && linesConfig.some((l, i) => i !== idx && l.name === nextName)) {
+        showToast('이미 존재하는 라인 이름입니다.');
+        return;
+      }
+      linesConfig[idx].name = nextName;
+      if (boardLineFilter === oldName) {
+        boardLineFilter = nextName;
+      }
+      editingLineIdx = null;
+      saveLinesConfig();
+      renderLineSelectors();
+      renderLineManager();
+      renderBoardFilters();
+      renderBoard();
+      showToast(`라인 이름이 '${nextName}'(으)로 변경되었습니다.`);
+    }
+
+    function startEditProcess(lineIdx, procIdx) {
+      editingProcKey = `${lineIdx}_${procIdx}`;
+      editingLineIdx = null;
+      renderLineManager();
+      setTimeout(() => {
+        const inp = document.getElementById(`editProcInput_${lineIdx}_${procIdx}`);
+        if (inp) { inp.focus(); inp.select(); }
+      }, 30);
+    }
+
+    function cancelEditProcess() {
+      editingProcKey = null;
+      renderLineManager();
+    }
+
+    function saveEditProcess(lineIdx, procIdx) {
+      const inp = document.getElementById(`editProcInput_${lineIdx}_${procIdx}`);
+      const nextProc = (inp?.value || '').trim();
+      if (!nextProc) {
+        showToast('공정 이름을 입력해 주세요.');
+        return;
+      }
+      const procs = linesConfig[lineIdx]?.processes || [];
+      const oldProc = procs[procIdx];
+      if (nextProc !== oldProc && procs.some((p, i) => i !== procIdx && p === nextProc)) {
+        showToast('이미 존재하는 공정 이름입니다.');
+        return;
+      }
+      procs[procIdx] = nextProc;
+      editingProcKey = null;
+      saveLinesConfig();
+      renderLineSelectors();
+      renderLineManager();
+      showToast(`공정 이름이 '${nextProc}'(으)로 변경되었습니다.`);
     }
 
     function moveLine(idx, delta) {
@@ -3237,6 +3425,7 @@ service cloud.firestore {
 
     function renderTagManager() {
       const box = document.getElementById('tagManagerList');
+      if (!box) return;
       box.innerHTML = CALL_TYPES.map((t) => {
         const list = tagsConfig[t.id] || [];
         return `
@@ -3246,20 +3435,73 @@ service cloud.firestore {
               <span class="text-[11px] text-slate-400">${list.length}개</span>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              ${list.map((tag, tIdx) => `
-                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">
-                  #${escapeHtml(tag)}
-                  <button onclick="deleteTag('${t.id}', ${tIdx})" class="text-slate-400 hover:text-red-500 ml-0.5">×</button>
-                </span>
-              `).join('')}
+              ${list.map((tag, tIdx) => {
+                const tKey = `${t.id}_${tIdx}`;
+                if (editingTagKey === tKey) {
+                  return `
+                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 border border-blue-400 text-xs">
+                      <input id="editTagInput_${tKey}" type="text" value="${escapeHtml(tag)}" onkeydown="if(event.key==='Enter') saveEditTag('${t.id}', ${tIdx}); if(event.key==='Escape') cancelEditTag();" class="w-28 rounded border border-blue-300 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-900 focus:outline-none" />
+                      <button type="button" onclick="saveEditTag('${t.id}', ${tIdx})" class="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">저장</button>
+                      <button type="button" onclick="cancelEditTag()" class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">취소</button>
+                    </span>
+                  `;
+                }
+                return `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700">
+                    #${escapeHtml(tag)}
+                    <button type="button" onclick="startEditTag('${t.id}', ${tIdx})" title="태그 이름 수정" class="text-[10px] text-blue-600 hover:underline ml-0.5">수정</button>
+                    <button type="button" onclick="deleteTag('${t.id}', ${tIdx})" title="태그 삭제" class="text-slate-400 hover:text-red-500 ml-0.5">×</button>
+                  </span>
+                `;
+              }).join('')}
             </div>
             <div class="flex gap-1.5">
-              <input id="newTag_${t.id}" type="text" placeholder="새 증상 태그 입력" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              <button onclick="addTag('${t.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold shrink-0">태그 추가</button>
+              <input id="newTag_${t.id}" type="text" placeholder="새 증상 태그 입력" onkeydown="if(event.key==='Enter') addTag('${t.id}')" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button type="button" onclick="addTag('${t.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold shrink-0">태그 추가</button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function startEditTag(typeId, tagIdx) {
+      editingTagKey = `${typeId}_${tagIdx}`;
+      renderTagManager();
+      setTimeout(() => {
+        const inp = document.getElementById(`editTagInput_${typeId}_${tagIdx}`);
+        if (inp) { inp.focus(); inp.select(); }
+      }, 30);
+    }
+
+    function cancelEditTag() {
+      editingTagKey = null;
+      renderTagManager();
+    }
+
+    function saveEditTag(typeId, tagIdx) {
+      const inp = document.getElementById(`editTagInput_${typeId}_${tagIdx}`);
+      const nextTag = (inp?.value || '').trim();
+      if (!nextTag) {
+        showToast('태그 이름을 입력해 주세요.');
+        return;
+      }
+      const list = tagsConfig[typeId] || [];
+      const oldTag = list[tagIdx];
+      if (nextTag !== oldTag && list.some((t, i) => i !== tagIdx && t === nextTag)) {
+        showToast('이미 존재하는 태그 이름입니다.');
+        return;
+      }
+      list[tagIdx] = nextTag;
+      if (selectedTags.has(oldTag)) {
+        selectedTags.delete(oldTag);
+        selectedTags.add(nextTag);
+      }
+      editingTagKey = null;
+      saveTagsConfig();
+      renderCallTypes();
+      renderSymptomTags();
+      renderTagManager();
+      showToast(`태그가 '#${nextTag}'(으)로 변경되었습니다.`);
     }
 
     function addTag(typeId) {
