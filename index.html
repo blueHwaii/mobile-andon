@@ -78,10 +78,70 @@
     body.tv-dark .running-flow-track {
       background: rgba(52, 211, 153, 0.2);
     }
+    @keyframes escalationPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.55);
+        border-color: #ea580c;
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(249, 115, 22, 0);
+        border-color: #fb923c;
+      }
+    }
+    .escalation-pulse {
+      animation: escalationPulse 1.3s infinite;
+    }
+    /* TV 키오스크 전체화면 모드 */
+    body.tv-kiosk header,
+    body.tv-kiosk #plantInfoStrip,
+    body.tv-kiosk #boardFilterBar,
+    body.tv-kiosk nav.md\:hidden {
+      display: none !important;
+    }
+    body.tv-kiosk main {
+      max-width: 100% !important;
+      padding: 1rem 1.5rem 2rem 1.5rem !important;
+    }
+    body.tv-kiosk #urgentAlarmBanner {
+      top: 0 !important;
+    }
+    body.tv-kiosk #tvKioskBar {
+      display: flex !important;
+    }
+    /* QR 코드 인쇄 전용 스타일 */
+    @media print {
+      body * { visibility: hidden !important; }
+      #qrPrintArea, #qrPrintArea * { visibility: visible !important; }
+      #qrPrintArea {
+        position: fixed !important;
+        inset: 0 !important;
+        background: #ffffff !important;
+        padding: 16px !important;
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 12px !important;
+        z-index: 99999 !important;
+      }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="text-slate-900 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- TV 전용 키오스크(전체화면) 상단 플로팅 바 -->
+  <div id="tvKioskBar" class="hidden sticky top-0 z-40 bg-slate-950/95 text-white px-5 py-2.5 border-b border-slate-800 items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-xs font-black" id="tvKioskPlantName">화성공장</span>
+      <span class="text-sm font-extrabold tracking-tight">📺 현장 실시간 안돈 전광판 (TV 모드)</span>
+      <span id="tvKioskClock" class="text-xs font-mono text-emerald-300 bg-slate-900 px-2.5 py-1 rounded-md border border-slate-800"></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="toggleDarkTheme()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-slate-700">테마 전환</button>
+      <button type="button" onclick="exitTvKioskMode()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-sm">✕ TV 모드 종료</button>
+    </div>
+  </div>
+
 
   <!-- 첫 시작 공장 선택 게이트웨이 모달 -->
   <div id="plantGatewayModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
@@ -180,21 +240,28 @@
       </div>
 
       <!-- PC 전용 상단 탭 네비게이션 -->
-      <nav class="hidden md:flex items-center gap-1.5 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
-        <button onclick="switchTab('call')" id="top-nav-call" class="px-4 py-2 rounded-lg text-xs font-bold transition bg-red-600 text-white shadow-sm">
+      <nav class="hidden md:flex items-center gap-1 bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
+        <button onclick="switchTab('call')" id="top-nav-call" class="px-3.5 py-2 rounded-lg text-xs font-bold transition bg-red-600 text-white shadow-sm">
           🚨 안돈 호출
         </button>
-        <button onclick="switchTab('board')" id="top-nav-board" class="relative px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">
+        <button onclick="switchTab('board')" id="top-nav-board" class="relative px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5">
           <span>📺 실시간 현황판</span>
           <span id="topNavBadgeCount" class="hidden px-1.5 py-0.2 rounded-full bg-red-500 text-white text-[10px] font-black">0</span>
         </button>
-        <button onclick="switchTab('stats')" id="top-nav-stats" class="px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+        <button onclick="switchTab('stats')" id="top-nav-stats" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
           📊 이력 / 통계
+        </button>
+        <button onclick="switchTab('allplants')" id="top-nav-allplants" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+          🏢 전 공장 통합
         </button>
       </nav>
 
       <!-- 우측 컨트롤 버튼들 -->
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="tvKioskBtn" onclick="toggleTvKioskMode()" title="현장 TV 전용 전체화면(키오스크) 모드" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 hover:text-white text-xs font-bold transition border border-slate-700/60">
+          <span>📺 TV</span>
+        </button>
+
         <button id="darkThemeBtn" onclick="toggleDarkTheme()" title="현황판 다크/라이트 테마 전환" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition border border-slate-700/60">
           <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
@@ -248,7 +315,7 @@
   <main class="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-6 pt-5 pb-24 md:pb-10">
 
     <!-- 현재 운영 공장 표시 띠 (모바일/PC 공통) -->
-    <div class="mb-4 flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white/80 pc-card border border-slate-200/80 text-xs shadow-2xs">
+    <div id="plantInfoStrip" class="mb-4 flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white/80 pc-card border border-slate-200/80 text-xs shadow-2xs">
       <div class="flex items-center gap-2">
         <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white font-extrabold text-[11px]" id="activePlantBadge">화성공장</span>
         <button type="button" onclick="openPlantGateway()" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] border border-slate-300 transition">공장 변경</button>
@@ -354,7 +421,7 @@
         </div>
       </div>
 
-      <div class="pc-card bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <div id="boardFilterBar" class="pc-card bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div id="boardLineFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
         <div id="boardTypeFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
@@ -421,7 +488,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-3 gap-3">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
           <div id="kpiTotalLabel" class="text-xs font-semibold pc-subtext text-slate-500">기간 총 발생</div>
           <div id="kpiTotalPeriod" class="text-2xl sm:text-3xl font-black mt-1">0</div>
@@ -433,6 +500,32 @@
         <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
           <div class="text-xs font-semibold pc-subtext text-slate-500">평균 조치</div>
           <div id="kpiAvgTime" class="text-2xl sm:text-3xl font-black text-blue-600 mt-1">-</div>
+        </div>
+        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-center">
+          <div class="text-xs font-semibold pc-subtext text-slate-500">총 비가동(조치소요)</div>
+          <div id="kpiTotalDowntime" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">0분</div>
+        </div>
+      </div>
+
+      <!-- 다발 문제 TOP 5 (파레토) · 원인분류 · 교대조 요약 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-3">🔥 다발 라인·공정 TOP 5 <span class="text-slate-400 font-normal">(파레토)</span></h3>
+          <div id="statsTopProcesses" class="space-y-2"></div>
+        </div>
+        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-3">🏷️ 다발 증상 태그 TOP 5</h3>
+          <div id="statsTopSymptoms" class="space-y-2"></div>
+        </div>
+        <div class="pc-card bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div>
+            <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-2">☀️🌙 교대조별 발생 (주간/야간)</h3>
+            <div id="statsByShift" class="grid grid-cols-2 gap-2"></div>
+          </div>
+          <div class="border-t border-slate-100 pt-2.5">
+            <h3 class="text-xs font-bold pc-subtext text-slate-600 mb-2">🔎 원인 분류 & 대책 현황</h3>
+            <div id="statsByCause" class="space-y-1.5"></div>
+          </div>
         </div>
       </div>
 
@@ -465,9 +558,14 @@
             </button>
           </div>
         </div>
-        <div class="flex gap-2">
-          <input id="historySearch" oninput="renderStatsAndHistory()" type="text" placeholder="라인, 공정, 증상, 담당자 검색..." class="flex-1 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <select id="historyStatusFilter" onchange="renderStatsAndHistory()" class="rounded-xl border border-slate-300 bg-slate-50 text-slate-700 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+          <input id="historySearch" oninput="renderStatsAndHistory()" type="text" placeholder="라인, 공정, 증상, 원인, 담당자 검색..." class="flex-1 min-w-[160px] rounded-xl border border-slate-300 bg-slate-50 text-slate-800 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="historyShiftFilter" onchange="renderStatsAndHistory()" class="rounded-xl border border-slate-300 bg-slate-50 text-slate-700 px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">전체 조</option>
+            <option value="주간">☀️ 주간조</option>
+            <option value="야간">🌙 야간조</option>
+          </select>
+          <select id="historyStatusFilter" onchange="renderStatsAndHistory()" class="rounded-xl border border-slate-300 bg-slate-50 text-slate-700 px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
             <option value="ALL">전체 상태</option>
             <option value="waiting">대기중</option>
             <option value="in_progress">조치중</option>
@@ -478,11 +576,44 @@
       </div>
     </section>
 
+
+    <!-- 탭 4: 전 공장 통합 대시보드 (관리자용) -->
+    <section id="tab-allplants" class="hidden max-w-6xl mx-auto space-y-5">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold tracking-tight">🏢 전 공장 통합 안돈 현황판</h2>
+          <p class="text-xs pc-subtext text-slate-500">화성·울산·서산·전주 4개 공장의 실시간 미조치 및 금일 실적을 한눈에 비교합니다.</p>
+        </div>
+        <button type="button" onclick="refreshAllPlantsDashboard()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition">🔄 전체 새로고침</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-md">
+          <div class="text-xs font-bold text-red-100">전 공장 대기중</div>
+          <div id="allPlantsWaitingTotal" class="text-3xl font-black mt-1">0</div>
+        </div>
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md">
+          <div class="text-xs font-bold text-blue-100">전 공장 조치중</div>
+          <div id="allPlantsProgressTotal" class="text-3xl font-black mt-1">0</div>
+        </div>
+        <div class="pc-card rounded-2xl p-4 bg-white border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-emerald-600">전 공장 오늘 완료</div>
+          <div id="allPlantsCompletedTodayTotal" class="text-3xl font-black text-emerald-600 mt-1">0</div>
+        </div>
+        <div class="pc-card rounded-2xl p-4 bg-white border border-slate-200 shadow-sm">
+          <div class="text-xs font-bold text-amber-600">오늘 총 비가동 시간</div>
+          <div id="allPlantsDowntimeTodayTotal" class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">0분</div>
+        </div>
+      </div>
+
+      <div id="allPlantsCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
   </main>
 
-  <!-- 모바일 전용 하단 3단 탭 네비게이션 -->
+  <!-- 모바일 전용 하단 4단 탭 네비게이션 -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] safe-bottom">
-    <div class="max-w-lg mx-auto grid grid-cols-3">
+    <div class="max-w-lg mx-auto grid grid-cols-4">
       <button onclick="switchTab('call')" id="nav-call" class="py-2.5 flex flex-col items-center gap-0.5 text-red-600 font-bold">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
@@ -506,6 +637,13 @@
         </svg>
         <span class="text-[11px]">이력/통계</span>
       </button>
+
+      <button onclick="switchTab('allplants')" id="nav-allplants" class="py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-semibold">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />
+        </svg>
+        <span class="text-[11px]">전 공장</span>
+      </button>
     </div>
   </nav>
 
@@ -519,10 +657,33 @@
       <div class="p-5 overflow-y-auto space-y-3.5 flex-1">
         <div id="actionModalInfo" class="text-xs bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-600"></div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">담당자 이름 *</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-slate-600">담당자 이름 *</label>
+            <button type="button" onclick="closeActionModal(); openSettingsModal('tags')" class="text-[11px] font-semibold text-blue-600 hover:underline">+ 즐겨찾기 편집</button>
+          </div>
           <input id="actionResponder" type="text" placeholder="예: 김담당" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div id="responderQuickChips" class="flex flex-wrap gap-1.5 mt-2"></div>
         </div>
         <div id="actionNoteWrapper" class="hidden space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">원인 분류</label>
+              <select id="actionCauseCategory" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800">
+                <option value="설비">설비</option>
+                <option value="자재">자재</option>
+                <option value="품질">품질</option>
+                <option value="작업자">작업자</option>
+                <option value="기타">기타</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">재발 방지 대책 구분</label>
+              <select id="actionMeasureType" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800">
+                <option value="임시조치">임시조치</option>
+                <option value="영구대책">영구대책</option>
+              </select>
+            </div>
+          </div>
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">조치 내용</label>
             <textarea id="actionNote" rows="2" placeholder="예: 센서 리셋 및 체결부 점검 후 정상 가동" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
@@ -588,6 +749,28 @@
         <div>
           <label class="block font-bold text-slate-600 mb-1">상세 증상 / 메모</label>
           <input id="editMemoInput" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">원인 분류</label>
+            <select id="editCauseCategoryInput" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold">
+              <option value="">미지정</option>
+              <option value="설비">설비</option>
+              <option value="자재">자재</option>
+              <option value="품질">품질</option>
+              <option value="작업자">작업자</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">대책 구분</label>
+            <select id="editMeasureTypeInput" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold">
+              <option value="">미지정</option>
+              <option value="임시조치">임시조치</option>
+              <option value="영구대책">영구대책</option>
+            </select>
+          </div>
         </div>
 
         <div>
@@ -695,6 +878,25 @@
             <input id="manualResponder" type="text" placeholder="예: 김담당" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
           </div>
         </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">원인 분류</label>
+            <select id="manualCauseCategory" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 font-bold">
+              <option value="설비">설비</option>
+              <option value="자재">자재</option>
+              <option value="품질">품질</option>
+              <option value="작업자">작업자</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">대책 구분</label>
+            <select id="manualMeasureType" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 font-bold">
+              <option value="임시조치">임시조치</option>
+              <option value="영구대책">영구대책</option>
+            </select>
+          </div>
+        </div>
         <div>
           <label class="block font-bold text-slate-600 mb-1">조치 내용</label>
           <textarea id="manualActionNote" rows="2" placeholder="예: 컨트롤러 리셋 및 테스트 완료" class="w-full rounded-xl border border-slate-300 px-3 py-2 resize-none"></textarea>
@@ -714,10 +916,11 @@
         <h3 class="text-base font-extrabold text-slate-800"><span id="settingsPlantLabel" class="text-blue-600">화성공장</span> 기준정보 · 알람 · Teams</h3>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1">✕</button>
       </div>
-      <div class="grid grid-cols-3 border-b border-slate-200 text-xs font-bold">
-        <button id="settingsTabLines" onclick="switchSettingsTab('lines')" class="py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40">라인 / 공정</button>
-        <button id="settingsTabTags" onclick="switchSettingsTab('tags')" class="py-2.5 text-slate-500 border-b-2 border-transparent">태그 · 알람</button>
-        <button id="settingsTabTeams" onclick="switchSettingsTab('teams')" class="py-2.5 text-slate-500 border-b-2 border-transparent">Teams 연동</button>
+      <div class="grid grid-cols-4 border-b border-slate-200 text-[11px] font-bold">
+        <button id="settingsTabLines" onclick="switchSettingsTab('lines')" class="py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40">라인/공정</button>
+        <button id="settingsTabTags" onclick="switchSettingsTab('tags')" class="py-2.5 text-slate-500 border-b-2 border-transparent">태그·담당자</button>
+        <button id="settingsTabTeams" onclick="switchSettingsTab('teams')" class="py-2.5 text-slate-500 border-b-2 border-transparent">Teams·지연</button>
+        <button id="settingsTabTools" onclick="switchSettingsTab('tools')" class="py-2.5 text-slate-500 border-b-2 border-transparent">QR·용량</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
         <!-- 서브탭 1: 라인/공정 -->
@@ -744,6 +947,19 @@
             </div>
             <p class="text-[11px] text-slate-600">대기중(미접수) 호출이 있으면 담당자가 접수할 때까지 설정한 간격마다 비프음과 음성 안내가 반복 울립니다.</p>
           </div>
+          <!-- 담당자 즐겨찾기 관리 (공장별 원터치 선택) -->
+          <div class="p-3.5 rounded-xl border border-blue-200 bg-blue-50/50 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-blue-800">👷 담당자 즐겨찾기 (원터치 접수/완료)</span>
+              <span class="text-[10px] text-blue-600 font-semibold" id="respondersPlantHint">화성공장</span>
+            </div>
+            <div id="responderManagerList" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex gap-1.5">
+              <input id="newResponderName" type="text" placeholder="담당자 추가 (예: 공무 김대리)" onkeydown="if(event.key==='Enter') addResponderFavorite()" class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button type="button" onclick="addResponderFavorite()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold shrink-0">추가</button>
+            </div>
+          </div>
+
           <div id="tagManagerList" class="space-y-3"></div>
         </div>
 
@@ -799,13 +1015,73 @@
             </label>
           </div>
 
+          <!-- 미조치 시간 단계별 에스컬레이션(지연 경고) 설정 -->
+          <div class="p-3.5 rounded-xl border border-orange-200 bg-orange-50/70 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-orange-900 text-xs">🔥 미조치 지연 에스컬레이션 (2단계 경고)</span>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-orange-700">
+                <input id="escalationEnabledCheckbox" type="checkbox" class="w-4 h-4 rounded accent-orange-600" />
+                <span>사용</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">미접수 지연 기준 (분)</label>
+                <input id="escalationWaitMinInput" type="number" min="1" max="240" value="5" class="w-full rounded-lg border border-orange-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">조치 지연 기준 (분)</label>
+                <input id="escalationProgressMinInput" type="number" min="1" max="480" value="15" class="w-full rounded-lg border border-orange-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">관리자용 지연 알림 Teams 웹훅 URL (선택)</label>
+              <input id="teamsUrlEscalation" type="url" placeholder="비워두면 공통 Teams 웹훅 URL로 지연 알림 발송" class="w-full rounded-lg border border-orange-300 bg-white px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+
           <div class="flex gap-2 pt-1">
             <button type="button" onclick="testTeamsWebhook()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
               📨 테스트 메시지 발송
             </button>
             <button type="button" onclick="saveTeamsSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition">
-              💾 Teams 설정 저장
+              💾 Teams·지연 설정 저장
             </button>
+          </div>
+        </div>
+
+        <!-- 서브탭 4: 라인·공정별 QR 코드 생성/인쇄 & 오래된 사진 용량 정리 -->
+        <div id="settingsPanelTools" class="hidden space-y-4 text-xs">
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <div class="font-extrabold text-slate-800 text-sm">📱 현장 부착용 QR 코드 생성 및 인쇄</div>
+                <p class="text-[11px] text-slate-500 mt-0.5">스캔하면 해당 공장·라인·공정이 자동 선택된 안돈 호출 화면이 열립니다.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="qrScopeSelect" onchange="renderQrPreviewGrid()" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800">
+                <option value="line">라인별 QR 생성</option>
+                <option value="process">라인 + 세부 공정별 QR 생성</option>
+              </select>
+              <button type="button" onclick="printQrCodes()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs">🖨️ QR 스티커 인쇄</button>
+            </div>
+            <div id="qrPreviewGrid" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pt-1"></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-amber-900 text-sm">🧹 오래된 사진 일괄 정리 (DB 용량 관리)</span>
+              <span id="photoStorageStatsBadge" class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-extrabold">0건 / 0 KB</span>
+            </div>
+            <p class="text-[11px] text-amber-900/80 leading-relaxed">
+              완료된 이력의 텍스트 기록(일시·라인·증상·조치내용)은 그대로 유지하고, 용량을 차지하는 <strong>첨부 사진 데이터만 선택적으로 비웁니다.</strong>
+            </p>
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <button type="button" onclick="cleanupOldPhotos(30)" class="py-2 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-[11px] transition">30일 지난 사진</button>
+              <button type="button" onclick="cleanupOldPhotos(90)" class="py-2 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-[11px] transition">90일 지난 사진</button>
+              <button type="button" onclick="cleanupOldPhotos(0)" class="py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] transition">완료건 전체 사진</button>
+            </div>
           </div>
         </div>
       </div>
@@ -851,6 +1127,9 @@ service cloud.firestore {
       </div>
     </div>
   </div>
+
+  <!-- 인쇄 전용 QR 영역 -->
+  <div id="qrPrintArea" class="hidden"></div>
 
   <!-- 토스트 알림 -->
   <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg border border-slate-700"></div>
@@ -948,8 +1227,16 @@ service cloud.firestore {
         quality: '',
         safety: ''
       },
-      notifyOnComplete: true
+      notifyOnComplete: true,
+      escalationEnabled: false,
+      escalationUrl: '',
+      escalationWaitMin: 5,
+      escalationProgressMin: 15
     };
+
+    const DEFAULT_RESPONDERS = ['공무 담당', '품질 담당', '자재 담당', '생산관리 담당'];
+    const CAUSE_CATEGORIES = ['설비', '자재', '품질', '작업자', '기타'];
+    const MEASURE_TYPES = ['임시조치', '영구대책'];
 
     // 상태 변수
     let db = null;
@@ -958,6 +1245,15 @@ service cloud.firestore {
     let linesConfig = [];
     let tagsConfig = JSON.parse(JSON.stringify(DEFAULT_TAGS));
     let teamsConfig = JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
+    let respondersConfig = [...DEFAULT_RESPONDERS];
+    let allPlantsCallsMap = {};
+    let allPlantsUnsubs = [];
+    let isTvKioskMode = false;
+    let pendingUrlLine = '';
+    let pendingUrlProcess = '';
+    let escalatedWaitIds = new Set();
+    let escalatedProgressIds = new Set();
+    let unsubscribeRespondersFn = null;
     let calls = [];
     let selectedTypeId = 'equipment';
     let selectedTags = new Set();
@@ -1015,6 +1311,23 @@ service cloud.firestore {
       return 'mobile_andon_tags_v2';
     }
 
+    function localRespondersKey(plantName) {
+      return `mobile_andon_responders_${plantSlug(plantName)}_v1`;
+    }
+
+    function firestoreRespondersDoc() {
+      return db.collection('andon_config').doc(`responders_${plantSlug(currentPlant)}`);
+    }
+
+    function getShiftFromTimestamp(ts) {
+      const h = new Date(ts || Date.now()).getHours();
+      return (h >= 8 && h < 20) ? '주간' : '야간';
+    }
+
+    function getCallShift(c) {
+      return c.shift || getShiftFromTimestamp(c.createdAt);
+    }
+
     function firestoreCallsDoc() {
       return db.collection('andon_calls').doc(`plant_${plantSlug(currentPlant)}`).collection('items');
     }
@@ -1035,6 +1348,8 @@ service cloud.firestore {
     function init() {
       const params = new URLSearchParams(window.location.search);
       const urlPlant = params.get('plant');
+      pendingUrlLine = params.get('line') || '';
+      pendingUrlProcess = params.get('process') || '';
       const savedPlant = localStorage.getItem(SELECTED_PLANT_KEY);
 
       if (urlPlant && PLANTS.includes(urlPlant)) {
@@ -1060,9 +1375,9 @@ service cloud.firestore {
         startAlarmRepeatLoop();
 
         const urlTab = params.get('tab');
-        if (urlTab && ['call', 'board', 'stats'].includes(urlTab)) {
+        if (urlTab && ['call', 'board', 'stats', 'allplants'].includes(urlTab)) {
           switchTab(urlTab);
-        } else if (window.innerWidth >= 1024) {
+        } else if (!pendingUrlLine && window.innerWidth >= 1024) {
           switchTab('board');
         }
 
@@ -1091,6 +1406,19 @@ service cloud.firestore {
             updateHeaderClock();
           } catch (e) {}
         }, 1000);
+
+        setInterval(() => {
+          try {
+            checkEscalations();
+          } catch (e) {}
+        }, 15000);
+
+        document.addEventListener('fullscreenchange', () => {
+          if (!document.fullscreenElement && isTvKioskMode) {
+            isTvKioskMode = false;
+            document.body.classList.remove('tv-kiosk');
+          }
+        });
       } catch (e) {
         console.error('UI 초기화 오류:', e);
       }
@@ -1137,6 +1465,12 @@ service cloud.firestore {
 
       const linkHint = document.getElementById('plantLinkHint');
       if (linkHint) linkHint.textContent = `?plant=${currentPlant}`;
+
+      const tvPlant = document.getElementById('tvKioskPlantName');
+      if (tvPlant) tvPlant.textContent = currentPlant;
+
+      const respHint = document.getElementById('respondersPlantHint');
+      if (respHint) respHint.textContent = currentPlant;
     }
 
     function onPlantChange() {
@@ -1166,7 +1500,10 @@ service cloud.firestore {
       const now = new Date();
       const days = ['일', '월', '화', '수', '목', '금', '토'];
       const pad = n => String(n).padStart(2, '0');
-      el.textContent = `[${currentPlant}] ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} (${days[now.getDay()]}) ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const formatted = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} (${days[now.getDay()]}) ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      el.textContent = `[${currentPlant}] ${formatted}`;
+      const tvClock = document.getElementById('tvKioskClock');
+      if (tvClock) tvClock.textContent = formatted;
     }
 
     function toggleDarkTheme() {
@@ -1388,7 +1725,11 @@ service cloud.firestore {
           quality: document.getElementById('teamsUrl_quality').value.trim(),
           safety: document.getElementById('teamsUrl_safety').value.trim()
         },
-        notifyOnComplete: document.getElementById('teamsNotifyCompleteCheckbox').checked
+        notifyOnComplete: document.getElementById('teamsNotifyCompleteCheckbox').checked,
+        escalationEnabled: document.getElementById('escalationEnabledCheckbox')?.checked || false,
+        escalationUrl: (document.getElementById('teamsUrlEscalation')?.value || '').trim(),
+        escalationWaitMin: Math.max(1, Number(document.getElementById('escalationWaitMinInput')?.value) || 5),
+        escalationProgressMin: Math.max(1, Number(document.getElementById('escalationProgressMinInput')?.value) || 15)
       };
     }
 
@@ -1400,6 +1741,77 @@ service cloud.firestore {
       document.getElementById('teamsUrl_quality').value = teamsConfig.byType?.quality || '';
       document.getElementById('teamsUrl_safety').value = teamsConfig.byType?.safety || '';
       document.getElementById('teamsNotifyCompleteCheckbox').checked = teamsConfig.notifyOnComplete !== false;
+      if (document.getElementById('escalationEnabledCheckbox')) {
+        document.getElementById('escalationEnabledCheckbox').checked = Boolean(teamsConfig.escalationEnabled);
+        document.getElementById('teamsUrlEscalation').value = teamsConfig.escalationUrl || '';
+        document.getElementById('escalationWaitMinInput').value = teamsConfig.escalationWaitMin || 5;
+        document.getElementById('escalationProgressMinInput').value = teamsConfig.escalationProgressMin || 15;
+      }
+    }
+
+    async function sendEscalationTeamsNotification(callData, stage) {
+      const targetUrl = (teamsConfig.escalationUrl || teamsConfig.defaultUrl || '').trim();
+      if (!targetUrl) return;
+      const appUrl = window.location.origin + window.location.pathname + `?plant=${encodeURIComponent(currentPlant)}&tab=board`;
+      const elapsedStr = formatDurationMin(Date.now() - callData.createdAt);
+      const isWait = stage === 'wait';
+      const titleText = isWait
+        ? `🔥 [${currentPlant} 미접수 지연 경고] ${callData.line} · ${callData.process} (${elapsedStr} 경과)`
+        : `⚠️ [${currentPlant} 조치 지연 경고] ${callData.line} · ${callData.process} (${elapsedStr} 경과)`;
+      const facts = [
+        { name: '에스컬레이션 단계', value: isWait ? `미접수 ${teamsConfig.escalationWaitMin || 5}분 초과` : `미완료 ${teamsConfig.escalationProgressMin || 15}분 초과` },
+        { name: '공장 / 위치', value: `${currentPlant} · ${callData.line} / ${callData.process}` },
+        { name: '호출 유형 / 교대조', value: `${callData.typeLabel} (${getCallShift(callData)}조)` },
+        { name: '담당자 / 호출자', value: `담당: ${callData.responder || '미배정'} / 호출: ${callData.caller || '-'}` },
+        { name: '경과 시간', value: elapsedStr }
+      ];
+      const payload = buildAdaptiveCardPayload(titleText, 'Attention', facts, appUrl, titleText);
+      try {
+        await fetch(targetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        console.error('에스컬레이션 Teams 발송 오류:', err);
+      }
+    }
+
+    function getEscalationState(c) {
+      if (c.status === 'completed') return null;
+      const waitMin = Number(teamsConfig.escalationWaitMin) || 5;
+      const progMin = Number(teamsConfig.escalationProgressMin) || 15;
+      const elapsedMin = (Date.now() - c.createdAt) / 60000;
+      if (c.status === 'waiting' && elapsedMin >= waitMin) return 'wait';
+      if (c.status === 'in_progress' && elapsedMin >= progMin) return 'progress';
+      return null;
+    }
+
+    function checkEscalations() {
+      let needRender = false;
+      calls.forEach((c) => {
+        if (c.status === 'completed') return;
+        const st = getEscalationState(c);
+        if (st === 'wait' && !escalatedWaitIds.has(c.id)) {
+          escalatedWaitIds.add(c.id);
+          needRender = true;
+          if (teamsConfig.escalationEnabled) {
+            sendEscalationTeamsNotification(c, 'wait');
+          }
+          showToast(`🔥 [지연 경고] ${c.line} · ${c.process} 미접수 지연!`);
+        } else if (st === 'progress' && !escalatedProgressIds.has(c.id)) {
+          escalatedProgressIds.add(c.id);
+          needRender = true;
+          if (teamsConfig.escalationEnabled) {
+            sendEscalationTeamsNotification(c, 'progress');
+          }
+          showToast(`⚠️ [조치 지연] ${c.line} · ${c.process} 조치 시간 초과!`);
+        }
+      });
+      if (needRender && currentTab === 'board') {
+        renderBoard();
+      }
     }
 
     function saveTeamsSettings() {
@@ -1498,6 +1910,7 @@ service cloud.firestore {
       if (typeof unsubscribeLinesFn === 'function') { unsubscribeLinesFn(); unsubscribeLinesFn = null; }
       if (typeof unsubscribeTeamsFn === 'function') { unsubscribeTeamsFn(); unsubscribeTeamsFn = null; }
       if (typeof unsubscribeCallsFn === 'function') { unsubscribeCallsFn(); unsubscribeCallsFn = null; }
+      if (typeof unsubscribeRespondersFn === 'function') { unsubscribeRespondersFn(); unsubscribeRespondersFn = null; }
     }
 
     function subscribePlantFirebase() {
@@ -1549,6 +1962,19 @@ service cloud.firestore {
         updateTeamsBadge();
       }, (err) => {
         console.error('Teams 설정 구독 오류:', err);
+      });
+
+      unsubscribeRespondersFn = firestoreRespondersDoc().onSnapshot((doc) => {
+        if (doc.exists && Array.isArray(doc.data().items)) {
+          respondersConfig = doc.data().items;
+        } else {
+          respondersConfig = [...DEFAULT_RESPONDERS];
+          firestoreRespondersDoc().set({ items: respondersConfig }).catch(console.error);
+        }
+        renderResponderManager();
+        renderResponderQuickChips();
+      }, (err) => {
+        console.error('담당자 즐겨찾기 구독 오류:', err);
       });
 
       unsubscribeCallsFn = firestoreCallsDoc().orderBy('createdAt', 'desc').limit(500).onSnapshot((snapshot) => {
@@ -1731,8 +2157,27 @@ service cloud.firestore {
       } catch {
         calls = [];
       }
+      try {
+        const savedResp = JSON.parse(localStorage.getItem(localRespondersKey(currentPlant)));
+        respondersConfig = (Array.isArray(savedResp) && savedResp.length > 0) ? savedResp : [...DEFAULT_RESPONDERS];
+      } catch {
+        respondersConfig = [...DEFAULT_RESPONDERS];
+      }
       knownWaitingIds = new Set(calls.filter(c => c.status === 'waiting').map(c => c.id));
       initialLoadDone = true;
+    }
+
+    function saveRespondersConfig() {
+      if (isFirebaseMode) {
+        firestoreRespondersDoc().set({ items: respondersConfig }).catch((err) => {
+          console.error(err);
+          showToast('담당자 저장 실패 (Firebase 규칙 확인)');
+        });
+      } else {
+        localStorage.setItem(localRespondersKey(currentPlant), JSON.stringify(respondersConfig));
+        renderResponderManager();
+        renderResponderQuickChips();
+      }
     }
 
     function saveLocalCalls() {
@@ -1818,8 +2263,9 @@ service cloud.firestore {
 
     function switchTab(tab) {
       currentTab = tab;
-      ['call', 'board', 'stats'].forEach((t) => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      ['call', 'board', 'stats', 'allplants'].forEach((t) => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
 
         const navBtn = document.getElementById(`nav-${t}`);
         if (navBtn) {
@@ -1831,12 +2277,164 @@ service cloud.firestore {
         const topBtn = document.getElementById(`top-nav-${t}`);
         if (topBtn) {
           topBtn.className = (t === tab)
-            ? 'relative px-4 py-2 rounded-lg text-xs font-bold transition bg-red-600 text-white shadow-sm flex items-center gap-1.5'
-            : 'relative px-4 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5';
+            ? 'relative px-3.5 py-2 rounded-lg text-xs font-bold transition bg-red-600 text-white shadow-sm flex items-center gap-1.5'
+            : 'relative px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white flex items-center gap-1.5';
         }
       });
       if (tab === 'board') renderBoard();
       if (tab === 'stats') renderStatsAndHistory();
+      if (tab === 'allplants') refreshAllPlantsDashboard();
+    }
+
+    function toggleTvKioskMode() {
+      if (isTvKioskMode) {
+        exitTvKioskMode();
+        return;
+      }
+      isTvKioskMode = true;
+      switchTab('board');
+      document.body.classList.add('tv-kiosk');
+      if (!isDarkTheme) {
+        toggleDarkTheme();
+      }
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      showToast('📺 현장 TV 전용 전체화면 모드로 전환되었습니다.');
+    }
+
+    function exitTvKioskMode() {
+      isTvKioskMode = false;
+      document.body.classList.remove('tv-kiosk');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      showToast('TV 모드를 종료했습니다.');
+    }
+
+    function refreshAllPlantsDashboard() {
+      if (isFirebaseMode && db) {
+        if (allPlantsUnsubs.length === 0) {
+          PLANTS.forEach((pName) => {
+            const unsub = db.collection('andon_calls').doc(`plant_${plantSlug(pName)}`).collection('items')
+              .orderBy('createdAt', 'desc').limit(300)
+              .onSnapshot((snap) => {
+                const list = [];
+                snap.forEach((doc) => {
+                  const d = doc.data();
+                  list.push({
+                    id: doc.id,
+                    ...d,
+                    createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : (d.createdAt || Date.now()),
+                    completedAt: d.completedAt?.toMillis ? d.completedAt.toMillis() : (d.completedAt || null)
+                  });
+                });
+                allPlantsCallsMap[pName] = list;
+                renderAllPlantsDashboard();
+              }, (err) => console.error(`전 공장 구독 오류(${pName}):`, err));
+            allPlantsUnsubs.push(unsub);
+          });
+        } else {
+          renderAllPlantsDashboard();
+        }
+      } else {
+        PLANTS.forEach((pName) => {
+          if (pName === currentPlant) {
+            allPlantsCallsMap[pName] = [...calls];
+          } else {
+            try {
+              const saved = JSON.parse(localStorage.getItem(localCallsKey(pName)));
+              allPlantsCallsMap[pName] = Array.isArray(saved) ? saved : [];
+            } catch {
+              allPlantsCallsMap[pName] = [];
+            }
+          }
+        });
+        renderAllPlantsDashboard();
+      }
+    }
+
+    function renderAllPlantsDashboard() {
+      const grid = document.getElementById('allPlantsCardsGrid');
+      if (!grid) return;
+
+      const todayYMD = formatDateYMD(Date.now());
+      let sumWait = 0, sumProg = 0, sumCompToday = 0, sumDowntimeMs = 0;
+
+      const cardsHtml = PLANTS.map((pName) => {
+        const list = allPlantsCallsMap[pName] || (pName === currentPlant ? calls : []);
+        const waiting = list.filter(c => c.status === 'waiting');
+        const progress = list.filter(c => c.status === 'in_progress');
+        const todayAll = list.filter(c => formatDateYMD(c.createdAt) === todayYMD);
+        const todayComp = todayAll.filter(c => c.status === 'completed' && c.completedAt);
+        const todayDownMs = todayComp.reduce((acc, c) => acc + Math.max(0, c.completedAt - c.createdAt), 0);
+
+        sumWait += waiting.length;
+        sumProg += progress.length;
+        sumCompToday += todayComp.length;
+        sumDowntimeMs += todayDownMs;
+
+        const isActivePlant = pName === currentPlant;
+        let borderStyle = 'border-emerald-400/80 running-card';
+        let statusPill = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>전 라인 가동중</span>';
+        if (waiting.length > 0) {
+          borderStyle = 'border-red-500 waiting-pulse';
+          statusPill = `<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-black">🚨 대기중 ${waiting.length}건</span>`;
+        } else if (progress.length > 0) {
+          borderStyle = 'border-blue-500';
+          statusPill = `<span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-black">🔧 조치중 ${progress.length}건</span>`;
+        }
+
+        const avgToday = todayComp.length > 0 ? formatDurationMin(todayDownMs / todayComp.length) : '-';
+
+        return `
+          <div class="pc-card bg-white rounded-2xl p-5 border-2 ${borderStyle} shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-lg font-extrabold">🏭 ${escapeHtml(pName)}</span>
+                ${isActivePlant ? '<span class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 text-[10px] font-extrabold">현재 선택됨</span>' : ''}
+              </div>
+              ${statusPill}
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center">
+              <div class="pc-memo rounded-xl bg-slate-50 p-2.5 border border-slate-100">
+                <div class="text-[10px] pc-subtext text-slate-500 font-bold">대기중</div>
+                <div class="text-lg font-black ${waiting.length > 0 ? 'text-red-600' : ''}">${waiting.length}</div>
+              </div>
+              <div class="pc-memo rounded-xl bg-slate-50 p-2.5 border border-slate-100">
+                <div class="text-[10px] pc-subtext text-slate-500 font-bold">조치중</div>
+                <div class="text-lg font-black ${progress.length > 0 ? 'text-blue-600' : ''}">${progress.length}</div>
+              </div>
+              <div class="pc-memo rounded-xl bg-slate-50 p-2.5 border border-slate-100">
+                <div class="text-[10px] pc-subtext text-slate-500 font-bold">오늘 완료</div>
+                <div class="text-lg font-black text-emerald-600">${todayComp.length}</div>
+              </div>
+              <div class="pc-memo rounded-xl bg-slate-50 p-2.5 border border-slate-100">
+                <div class="text-[10px] pc-subtext text-slate-500 font-bold">평균 조치</div>
+                <div class="text-sm font-black mt-1">${avgToday}</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-100/40">
+              <span class="pc-subtext text-slate-500">오늘 총 비가동: <strong class="text-amber-600">${formatDurationMin(todayDownMs)}</strong></span>
+              <button type="button" onclick="jumpToPlantBoard('${escapeHtml(pName)}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-bold transition">현황판 이동 →</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('allPlantsWaitingTotal').textContent = sumWait;
+      document.getElementById('allPlantsProgressTotal').textContent = sumProg;
+      document.getElementById('allPlantsCompletedTodayTotal').textContent = sumCompToday;
+      document.getElementById('allPlantsDowntimeTodayTotal').textContent = sumDowntimeMs > 0 ? formatDurationMin(sumDowntimeMs) : '0분';
+      grid.innerHTML = cardsHtml;
+    }
+
+    function jumpToPlantBoard(plantName) {
+      if (plantName !== currentPlant) {
+        document.getElementById('plantSelect').value = plantName;
+        onPlantChange();
+      }
+      switchTab('board');
     }
 
     function renderAll() {
@@ -1872,10 +2470,20 @@ service cloud.firestore {
       const lineSel = document.getElementById('callLineSelect');
       const prevLine = lineSel.value;
       lineSel.innerHTML = linesConfig.map(l => `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)}</option>`).join('');
-      if (linesConfig.some(l => l.name === prevLine)) {
+      if (pendingUrlLine && linesConfig.some(l => l.name === pendingUrlLine)) {
+        lineSel.value = pendingUrlLine;
+        pendingUrlLine = '';
+      } else if (linesConfig.some(l => l.name === prevLine)) {
         lineSel.value = prevLine;
       }
       onCallLineChange();
+      if (pendingUrlProcess) {
+        const procSel = document.getElementById('callProcessSelect');
+        if ([...procSel.options].some(o => o.value === pendingUrlProcess)) {
+          procSel.value = pendingUrlProcess;
+          pendingUrlProcess = '';
+        }
+      }
     }
 
     function onCallLineChange() {
@@ -1944,6 +2552,7 @@ service cloud.firestore {
       }
 
       const symptoms = Array.from(selectedTags);
+      const nowTs = Date.now();
       const newCall = {
         plant: currentPlant,
         line,
@@ -1953,12 +2562,15 @@ service cloud.firestore {
         symptoms,
         memo,
         caller,
+        shift: getShiftFromTimestamp(nowTs),
+        causeCategory: '',
+        measureType: '',
         callPhoto: pendingCallPhoto || '',
         actionPhoto: '',
         status: 'waiting',
         responder: '',
         actionNote: '',
-        createdAt: Date.now(),
+        createdAt: nowTs,
         acceptedAt: null,
         completedAt: null
       };
@@ -2156,12 +2768,23 @@ service cloud.firestore {
         container.innerHTML = activeList.map((c) => {
           const typeObj = CALL_TYPES.find(t => t.id === c.typeId) || CALL_TYPES[0];
           const isWaiting = c.status === 'waiting';
-          const cardClass = isWaiting
-            ? 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-red-500 waiting-pulse shadow-md flex flex-col justify-between space-y-3'
-            : 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-blue-500 shadow-md flex flex-col justify-between space-y-3';
-          const statusBadge = isWaiting
-            ? '<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-extrabold">대기중 (경고)</span>'
-            : '<span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold">조치중</span>';
+          const escState = getEscalationState(c);
+          const cardClass = escState
+            ? 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-orange-500 escalation-pulse shadow-lg flex flex-col justify-between space-y-3'
+            : isWaiting
+              ? 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-red-500 waiting-pulse shadow-md flex flex-col justify-between space-y-3'
+              : 'pc-card bg-white rounded-2xl p-4 sm:p-5 border-2 border-blue-500 shadow-md flex flex-col justify-between space-y-3';
+          const shiftBadge = getCallShift(c) === '주간'
+            ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">☀️주간</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">🌙야간</span>';
+          const escBadge = escState === 'wait'
+            ? '<span class="px-2 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-black">🔥 미접수 지연</span>'
+            : escState === 'progress'
+              ? '<span class="px-2 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-black">⚠️ 조치 지연</span>'
+              : '';
+          const statusBadge = (isWaiting
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-extrabold">대기중</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold">조치중</span>') + ' ' + shiftBadge + (escBadge ? ' ' + escBadge : '');
 
           const symptomsHtml = (c.symptoms && c.symptoms.length > 0)
             ? `<div class="flex flex-wrap gap-1">${c.symptoms.map(s => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">#${escapeHtml(s)}</span>`).join('')}</div>`
@@ -2318,14 +2941,16 @@ service cloud.firestore {
       const endVal = document.getElementById('historyEndDate')?.value || '';
       const keyword = (document.getElementById('historySearch')?.value || '').trim().toLowerCase();
       const statusFilter = document.getElementById('historyStatusFilter')?.value || 'ALL';
+      const shiftFilter = document.getElementById('historyShiftFilter')?.value || 'ALL';
 
       return calls.filter((c) => {
         const callYMD = formatDateYMD(c.createdAt);
         if (startVal && callYMD < startVal) return false;
         if (endVal && callYMD > endVal) return false;
         if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
+        if (shiftFilter !== 'ALL' && getCallShift(c) !== shiftFilter) return false;
         if (keyword) {
-          const hay = `${c.line} ${c.process} ${c.typeLabel} ${(c.symptoms || []).join(' ')} ${c.memo} ${c.caller} ${c.responder} ${c.actionNote}`.toLowerCase();
+          const hay = `${c.line} ${c.process} ${c.typeLabel} ${(c.symptoms || []).join(' ')} ${c.memo} ${c.caller} ${c.responder} ${c.actionNote} ${c.causeCategory || ''} ${c.measureType || ''} ${getCallShift(c)}`.toLowerCase();
           if (!hay.includes(keyword)) return false;
         }
         return true;
@@ -2444,6 +3069,9 @@ service cloud.firestore {
         symptoms: [],
         memo: document.getElementById('manualMemo').value.trim(),
         caller: document.getElementById('manualCaller').value.trim() || '관리자 수동등록',
+        shift: getShiftFromTimestamp(createdAt),
+        causeCategory: document.getElementById('manualCauseCategory')?.value || '',
+        measureType: document.getElementById('manualMeasureType')?.value || '',
         callPhoto: '',
         actionPhoto: '',
         status,
@@ -2487,6 +3115,13 @@ service cloud.firestore {
       `;
       document.getElementById('actionResponder').value = target.responder || '';
       document.getElementById('actionNote').value = target.actionNote || '';
+      if (document.getElementById('actionCauseCategory')) {
+        document.getElementById('actionCauseCategory').value = target.causeCategory || (target.typeId === 'material' ? '자재' : target.typeId === 'quality' ? '품질' : '설비');
+      }
+      if (document.getElementById('actionMeasureType')) {
+        document.getElementById('actionMeasureType').value = target.measureType || '임시조치';
+      }
+      renderResponderQuickChips();
       document.getElementById('actionNoteWrapper').classList.toggle('hidden', mode !== 'complete');
 
       const confirmBtn = document.getElementById('actionConfirmBtn');
@@ -2515,12 +3150,16 @@ service cloud.firestore {
 
       const targetCall = calls.find(c => c.id === actionTargetId);
       const completedTs = Date.now();
+      const causeCategory = document.getElementById('actionCauseCategory')?.value || '';
+      const measureType = document.getElementById('actionMeasureType')?.value || '';
       const updateData = actionTargetMode === 'accept'
         ? { status: 'in_progress', responder, acceptedAt: completedTs }
         : {
             status: 'completed',
             responder,
             actionNote,
+            causeCategory,
+            measureType,
             actionPhoto: pendingActionPhoto || '',
             completedAt: completedTs
           };
@@ -2596,6 +3235,12 @@ service cloud.firestore {
       document.getElementById('editResponderInput').value = target.responder || '';
       document.getElementById('editMemoInput').value = target.memo || '';
       document.getElementById('editActionNoteInput').value = target.actionNote || '';
+      if (document.getElementById('editCauseCategoryInput')) {
+        document.getElementById('editCauseCategoryInput').value = target.causeCategory || '';
+      }
+      if (document.getElementById('editMeasureTypeInput')) {
+        document.getElementById('editMeasureTypeInput').value = target.measureType || '';
+      }
       document.getElementById('editCallPhotoInput').value = '';
       document.getElementById('editActionPhotoInput').value = '';
 
@@ -2647,6 +3292,8 @@ service cloud.firestore {
         responder: (document.getElementById('editResponderInput')?.value || '').trim(),
         memo: (document.getElementById('editMemoInput')?.value || '').trim(),
         actionNote: (document.getElementById('editActionNoteInput')?.value || '').trim(),
+        causeCategory: document.getElementById('editCauseCategoryInput')?.value || '',
+        measureType: document.getElementById('editMeasureTypeInput')?.value || '',
         callPhoto: editingCallPhotoData || '',
         actionPhoto: editingActionPhotoData || ''
       };
@@ -2695,11 +3342,105 @@ service cloud.firestore {
       document.getElementById('kpiTotalPeriod').textContent = periodCalls.length;
       document.getElementById('kpiOpenPeriod').textContent = openCalls.length;
 
+      const totalDowntimeMs = completedCalls.reduce((sum, c) => sum + Math.max(0, c.completedAt - c.createdAt), 0);
       if (completedCalls.length > 0) {
-        const avgMs = completedCalls.reduce((sum, c) => sum + Math.max(0, c.completedAt - c.createdAt), 0) / completedCalls.length;
-        document.getElementById('kpiAvgTime').textContent = formatDurationMin(avgMs);
+        document.getElementById('kpiAvgTime').textContent = formatDurationMin(totalDowntimeMs / completedCalls.length);
       } else {
         document.getElementById('kpiAvgTime').textContent = '-';
+      }
+      const downEl = document.getElementById('kpiTotalDowntime');
+      if (downEl) downEl.textContent = totalDowntimeMs > 0 ? formatDurationMin(totalDowntimeMs) : '0분';
+
+      // Top 5 다발 라인·공정 (파레토)
+      const procMap = {};
+      periodCalls.forEach((c) => {
+        const k = `${c.line} · ${c.process}`;
+        if (!procMap[k]) procMap[k] = { cnt: 0, ms: 0 };
+        procMap[k].cnt += 1;
+        if (c.completedAt) procMap[k].ms += Math.max(0, c.completedAt - c.createdAt);
+      });
+      const topProcs = Object.entries(procMap).sort((a, b) => b[1].cnt - a[1].cnt).slice(0, 5);
+      const topProcBox = document.getElementById('statsTopProcesses');
+      if (topProcBox) {
+        if (topProcs.length === 0) {
+          topProcBox.innerHTML = '<div class="text-xs pc-subtext text-slate-400">집계 데이터가 없습니다.</div>';
+        } else {
+          const maxP = topProcs[0][1].cnt || 1;
+          topProcBox.innerHTML = topProcs.map(([k, info], i) => {
+            const pct = Math.round((info.cnt / maxP) * 100);
+            return `
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px] gap-1">
+                  <span class="font-bold truncate"><span class="text-red-500 mr-1">${i + 1}.</span>${escapeHtml(k)}</span>
+                  <span class="font-bold pc-subtext text-slate-500 shrink-0">${info.cnt}건 (${info.ms > 0 ? formatDurationMin(info.ms) : '-'})</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-200/60 rounded-full overflow-hidden">
+                  <div class="h-full bg-rose-500 rounded-full" style="width:${pct}%"></div>
+                </div>
+              </div>`;
+          }).join('');
+        }
+      }
+
+      // Top 5 다발 증상 태그
+      const symMap = {};
+      periodCalls.forEach((c) => {
+        (c.symptoms || []).forEach((s) => { symMap[s] = (symMap[s] || 0) + 1; });
+      });
+      const topSyms = Object.entries(symMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const topSymBox = document.getElementById('statsTopSymptoms');
+      if (topSymBox) {
+        if (topSyms.length === 0) {
+          topSymBox.innerHTML = '<div class="text-xs pc-subtext text-slate-400">선택된 증상 태그가 없습니다.</div>';
+        } else {
+          const maxS = topSyms[0][1] || 1;
+          topSymBox.innerHTML = topSyms.map(([s, cnt], i) => {
+            const pct = Math.round((cnt / maxS) * 100);
+            return `
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px] gap-1">
+                  <span class="font-bold truncate"><span class="text-indigo-500 mr-1">${i + 1}.</span>#${escapeHtml(s)}</span>
+                  <span class="font-bold pc-subtext text-slate-500 shrink-0">${cnt}회</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-200/60 rounded-full overflow-hidden">
+                  <div class="h-full bg-indigo-500 rounded-full" style="width:${pct}%"></div>
+                </div>
+              </div>`;
+          }).join('');
+        }
+      }
+
+      // 교대조(주간/야간) 요약
+      const dayCnt = periodCalls.filter(c => getCallShift(c) === '주간').length;
+      const nightCnt = periodCalls.filter(c => getCallShift(c) === '야간').length;
+      const shiftBox = document.getElementById('statsByShift');
+      if (shiftBox) {
+        shiftBox.innerHTML = `
+          <div class="pc-memo rounded-xl bg-amber-50/70 border border-amber-200/80 p-2 text-center">
+            <div class="text-[10px] font-bold text-amber-800">☀️ 주간조 (08~20시)</div>
+            <div class="text-base font-black text-amber-700">${dayCnt}건</div>
+          </div>
+          <div class="pc-memo rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-2 text-center">
+            <div class="text-[10px] font-bold text-indigo-800">🌙 야간조 (20~08시)</div>
+            <div class="text-base font-black text-indigo-700">${nightCnt}건</div>
+          </div>`;
+      }
+
+      // 원인 분류 & 대책 구분 요약
+      const causeBox = document.getElementById('statsByCause');
+      if (causeBox) {
+        const permCnt = completedCalls.filter(c => c.measureType === '영구대책').length;
+        const tempCnt = completedCalls.filter(c => c.measureType === '임시조치').length;
+        const causeCounts = CAUSE_CATEGORIES.map(cat => ({
+          cat,
+          cnt: periodCalls.filter(c => c.causeCategory === cat).length
+        })).filter(x => x.cnt > 0);
+        const pills = causeCounts.length
+          ? causeCounts.map(x => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${x.cat} ${x.cnt}</span>`).join(' ')
+          : '<span class="text-[11px] text-slate-400">등록된 원인 분류 없음</span>';
+        causeBox.innerHTML = `
+          <div class="flex flex-wrap gap-1">${pills}</div>
+          <div class="text-[10px] pc-subtext text-slate-500 font-semibold pt-1">임시조치 <strong class="text-amber-600">${tempCnt}</strong> · 영구대책 <strong class="text-emerald-600">${permCnt}</strong></div>`;
       }
 
       const total = periodCalls.length || 1;
@@ -2789,7 +3530,12 @@ service cloud.firestore {
                     <button type="button" onclick="deleteCall('${c.id}')" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-red-500 hover:bg-red-50">삭제</button>
                   </div>
                 </div>
-                <div class="pc-subtext text-slate-600 font-semibold">${escapeHtml(c.typeLabel)} ${(c.symptoms || []).map(s => '#' + escapeHtml(s)).join(' ')}</div>
+                <div class="flex items-center flex-wrap gap-1">
+                  <span class="px-1.5 py-0.5 rounded ${getCallShift(c) === '주간' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'} text-[10px] font-bold">${getCallShift(c) === '주간' ? '☀️주간' : '🌙야간'}</span>
+                  <span class="pc-subtext text-slate-600 font-semibold">${escapeHtml(c.typeLabel)} ${(c.symptoms || []).map(s => '#' + escapeHtml(s)).join(' ')}</span>
+                  ${c.causeCategory ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">원인:${escapeHtml(c.causeCategory)}</span>` : ''}
+                  ${c.measureType ? `<span class="px-1.5 py-0.5 rounded ${c.measureType === '영구대책' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'} text-[10px] font-bold">${escapeHtml(c.measureType)}</span>` : ''}
+                </div>
                 ${c.memo ? `<div class="pc-subtext text-slate-600">내용: ${escapeHtml(c.memo)}</div>` : ''}
                 ${c.actionNote ? `<div class="text-emerald-600 font-semibold">조치: ${escapeHtml(c.actionNote)}</div>` : ''}
                 ${photoStrip}
@@ -2835,6 +3581,7 @@ service cloud.firestore {
         ws.columns = [
           { key: 'no', width: 6 },
           { key: 'createdAt', width: 18 },
+          { key: 'shift', width: 9 },
           { key: 'lineProc', width: 22 },
           { key: 'typeLabel', width: 13 },
           { key: 'detail', width: 28 },
@@ -2842,13 +3589,15 @@ service cloud.firestore {
           { key: 'callPhoto', width: 24 },
           { key: 'status', width: 11 },
           { key: 'responder', width: 12 },
+          { key: 'cause', width: 11 },
+          { key: 'measure', width: 11 },
           { key: 'actionNote', width: 28 },
           { key: 'actionPhoto', width: 24 },
           { key: 'completedAt', width: 18 },
           { key: 'duration', width: 13 }
         ];
 
-        ws.mergeCells('A1:M1');
+        ws.mergeCells('A1:P1');
         const titleCell = ws.getCell('A1');
         titleCell.value = `${currentPlant} 스마트 안돈(Andon) 조치 이력 리포트`;
         titleCell.font = { name: '맑은 고딕', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -2856,7 +3605,7 @@ service cloud.firestore {
         titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
         ws.getRow(1).height = 32;
 
-        ws.mergeCells('A2:M2');
+        ws.mergeCells('A2:P2');
         const metaCell = ws.getCell('A2');
         metaCell.value = `공장: ${currentPlant}   |   조회 기간: ${periodText}   |   총 건수: ${exportList.length}건   |   출력일시: ${formatDateTime(Date.now())}`;
         metaCell.font = { name: '맑은 고딕', size: 10, bold: true, color: { argb: 'FF334155' } };
@@ -2865,9 +3614,9 @@ service cloud.firestore {
         ws.getRow(2).height = 22;
 
         const headerTexts = [
-          'No', '발생일시', '라인 / 공정', '호출유형', '증상 및 상세내용',
-          '호출자', '발생 시 사진', '상태', '담당자', '조치내용',
-          '조치 후 사진', '완료일시', '소요시간'
+          'No', '발생일시', '교대조', '라인 / 공정', '호출유형', '증상 및 상세내용',
+          '호출자', '발생 시 사진', '상태', '담당자', '원인분류', '대책구분',
+          '조치내용', '조치 후 사진', '완료일시', '소요시간'
         ];
         const headerRow = ws.getRow(3);
         headerRow.values = headerTexts;
@@ -2896,6 +3645,7 @@ service cloud.firestore {
           row.values = [
             idx + 1,
             formatDateTime(c.createdAt),
+            getCallShift(c),
             `${c.line}\n${c.process}`,
             c.typeLabel,
             detailText,
@@ -2903,6 +3653,8 @@ service cloud.firestore {
             c.callPhoto ? '' : '사진 없음',
             statusKr,
             c.responder || '-',
+            c.causeCategory || '-',
+            c.measureType || '-',
             c.actionNote || '-',
             c.actionPhoto ? '' : '사진 없음',
             c.completedAt ? formatDateTime(c.completedAt) : '-',
@@ -2915,17 +3667,17 @@ service cloud.firestore {
             cell.font = { name: '맑은 고딕', size: 9.5, color: { argb: 'FF0F172A' } };
             cell.alignment = {
               vertical: 'middle',
-              horizontal: [1, 2, 4, 6, 7, 8, 9, 11, 12, 13].includes(colNum) ? 'center' : 'left',
+              horizontal: [1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 14, 15, 16].includes(colNum) ? 'center' : 'left',
               wrapText: true
             };
             if (idx % 2 === 1) {
               cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
             }
-            if (colNum === 8) {
+            if (colNum === 9) {
               const statusArgb = c.status === 'waiting' ? 'FFDC2626' : c.status === 'in_progress' ? 'FF2563EB' : 'FF059669';
               cell.font = { name: '맑은 고딕', size: 9.5, bold: true, color: { argb: statusArgb } };
             }
-            if ((colNum === 7 && !c.callPhoto) || (colNum === 11 && !c.actionPhoto)) {
+            if ((colNum === 8 && !c.callPhoto) || (colNum === 14 && !c.actionPhoto)) {
               cell.font = { name: '맑은 고딕', size: 8.5, color: { argb: 'FF94A3B8' } };
             }
             cell.border = {
@@ -2941,7 +3693,7 @@ service cloud.firestore {
               const ext = c.callPhoto.includes('image/png') ? 'png' : 'jpeg';
               const imgId = workbook.addImage({ base64: c.callPhoto, extension: ext });
               ws.addImage(imgId, {
-                tl: { col: 6.12, row: rowNumber - 1 + 0.08 },
+                tl: { col: 7.12, row: rowNumber - 1 + 0.08 },
                 ext: { width: 150, height: 112 }
               });
             } catch (e) {
@@ -2954,7 +3706,7 @@ service cloud.firestore {
               const ext = c.actionPhoto.includes('image/png') ? 'png' : 'jpeg';
               const imgId = workbook.addImage({ base64: c.actionPhoto, extension: ext });
               ws.addImage(imgId, {
-                tl: { col: 10.12, row: rowNumber - 1 + 0.08 },
+                tl: { col: 13.12, row: rowNumber - 1 + 0.08 },
                 ext: { width: 150, height: 112 }
               });
             } catch (e) {
@@ -2990,13 +3742,14 @@ service cloud.firestore {
         return;
       }
 
-      const headers = ['공장', '발생일시', '라인', '공정', '호출유형', '증상태그', '상세내용', '호출자', '발생사진첨부', '상태', '담당자', '조치내용', '조치사진첨부', '완료일시', '소요시간(분)'];
+      const headers = ['공장', '발생일시', '교대조', '라인', '공정', '호출유형', '증상태그', '상세내용', '호출자', '발생사진첨부', '상태', '담당자', '원인분류', '대책구분', '조치내용', '조치사진첨부', '완료일시', '소요시간(분)'];
       const rows = exportList.map((c) => {
         const statusKr = c.status === 'waiting' ? '대기중' : c.status === 'in_progress' ? '조치중' : '조치완료';
         const durMin = c.completedAt ? ((c.completedAt - c.createdAt) / 60000).toFixed(1) : '';
         return [
           currentPlant,
           formatDateTime(c.createdAt),
+          getCallShift(c),
           c.line,
           c.process,
           c.typeLabel,
@@ -3006,6 +3759,8 @@ service cloud.firestore {
           c.callPhoto ? 'Y' : 'N',
           statusKr,
           c.responder || '',
+          c.causeCategory || '',
+          c.measureType || '',
           c.actionNote || '',
           c.actionPhoto ? 'Y' : 'N',
           c.completedAt ? formatDateTime(c.completedAt) : '',
@@ -3033,7 +3788,9 @@ service cloud.firestore {
     function openSettingsModal(tab = 'lines') {
       renderLineManager();
       renderTagManager();
+      renderResponderManager();
       populateTeamsForm();
+      updatePhotoStorageStats();
       document.getElementById('alarmRepeatSelect').value = String(alarmRepeatSeconds);
       switchSettingsTab(tab);
       document.getElementById('settingsModal').classList.remove('hidden');
@@ -3050,14 +3807,202 @@ service cloud.firestore {
       document.getElementById('settingsPanelLines').classList.toggle('hidden', tab !== 'lines');
       document.getElementById('settingsPanelTags').classList.toggle('hidden', tab !== 'tags');
       document.getElementById('settingsPanelTeams').classList.toggle('hidden', tab !== 'teams');
+      document.getElementById('settingsPanelTools').classList.toggle('hidden', tab !== 'tools');
 
-      ['lines', 'tags', 'teams'].forEach((t) => {
+      ['lines', 'tags', 'teams', 'tools'].forEach((t) => {
         const btn = document.getElementById(`settingsTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
         if (!btn) return;
         btn.className = (t === tab)
           ? 'py-2.5 text-blue-600 border-b-2 border-blue-600 bg-blue-50/40'
           : 'py-2.5 text-slate-500 border-b-2 border-transparent';
       });
+      if (tab === 'tools') {
+        renderQrPreviewGrid();
+        updatePhotoStorageStats();
+      }
+    }
+
+    // 담당자 즐겨찾기 관리 & 원터치 칩
+    function renderResponderQuickChips() {
+      const box = document.getElementById('responderQuickChips');
+      if (!box) return;
+      if (!Array.isArray(respondersConfig) || respondersConfig.length === 0) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = respondersConfig.map((name) => `
+        <button type="button" onclick="pickResponderFavorite('${escapeHtml(name)}')" class="px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 text-[11px] font-bold transition">
+          ${escapeHtml(name)}
+        </button>
+      `).join('');
+    }
+
+    function pickResponderFavorite(name) {
+      const inp = document.getElementById('actionResponder');
+      if (inp) inp.value = name;
+    }
+
+    function renderResponderManager() {
+      const box = document.getElementById('responderManagerList');
+      if (!box) return;
+      if (!Array.isArray(respondersConfig) || respondersConfig.length === 0) {
+        box.innerHTML = '<span class="text-[11px] text-slate-400">등록된 담당자가 없습니다.</span>';
+        return;
+      }
+      box.innerHTML = respondersConfig.map((name, idx) => `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-xs font-semibold text-slate-700">
+          👷 ${escapeHtml(name)}
+          <button type="button" onclick="deleteResponderFavorite(${idx})" class="text-slate-400 hover:text-red-500 ml-0.5 font-bold">×</button>
+        </span>
+      `).join('');
+    }
+
+    function addResponderFavorite() {
+      const inp = document.getElementById('newResponderName');
+      const name = (inp?.value || '').trim();
+      if (!name) return;
+      if (respondersConfig.includes(name)) {
+        showToast('이미 등록된 담당자입니다.');
+        return;
+      }
+      respondersConfig.push(name);
+      inp.value = '';
+      saveRespondersConfig();
+      showToast(`'${name}' 담당자가 즐겨찾기에 추가되었습니다.`);
+    }
+
+    function deleteResponderFavorite(idx) {
+      respondersConfig.splice(idx, 1);
+      saveRespondersConfig();
+    }
+
+    // 라인·공정별 QR 코드 생성 & 인쇄
+    function getQrTargets() {
+      const scope = document.getElementById('qrScopeSelect')?.value || 'line';
+      const baseUrl = window.location.origin + window.location.pathname;
+      const items = [];
+      linesConfig.forEach((line) => {
+        if (scope === 'line') {
+          const url = `${baseUrl}?plant=${encodeURIComponent(currentPlant)}&line=${encodeURIComponent(line.name)}&tab=call`;
+          items.push({ title: `${currentPlant} · ${line.name}`, sub: '라인 전용 안돈 호출 QR', url });
+        } else {
+          (line.processes || ['전체 공정']).forEach((proc) => {
+            const url = `${baseUrl}?plant=${encodeURIComponent(currentPlant)}&line=${encodeURIComponent(line.name)}&process=${encodeURIComponent(proc)}&tab=call`;
+            items.push({ title: `${line.name} · ${proc}`, sub: `${currentPlant} 공정 전용 QR`, url });
+          });
+        }
+      });
+      return items;
+    }
+
+    function renderQrPreviewGrid() {
+      const box = document.getElementById('qrPreviewGrid');
+      if (!box) return;
+      const items = getQrTargets();
+      box.innerHTML = items.map((item, idx) => `
+        <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-col items-center text-center gap-2">
+          <div id="qrCanvas_${idx}" class="w-[104px] h-[104px] flex items-center justify-center"></div>
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">${escapeHtml(item.title)}</div>
+            <div class="text-[10px] text-slate-500">${escapeHtml(item.sub)}</div>
+          </div>
+        </div>
+      `).join('');
+
+      items.forEach((item, idx) => {
+        const el = document.getElementById(`qrCanvas_${idx}`);
+        if (!el) return;
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(el, { text: item.url, width: 100, height: 100, correctLevel: QRCode.CorrectLevel.M });
+        } else {
+          el.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(item.url)}" alt="QR" class="w-[100px] h-[100px]" />`;
+        }
+      });
+    }
+
+    function printQrCodes() {
+      const printBox = document.getElementById('qrPrintArea');
+      if (!printBox) return;
+      const items = getQrTargets();
+      printBox.innerHTML = items.map((item, idx) => `
+        <div style="border:2px solid #0f172a; border-radius:12px; padding:14px; text-align:center; page-break-inside:avoid;">
+          <div style="font-size:11px; font-weight:800; color:#dc2626; margin-bottom:4px;">🚨 스마트 모바일 안돈 호출</div>
+          <div id="qrPrintCanvas_${idx}" style="display:flex; justify-content:center; margin:8px 0;"></div>
+          <div style="font-size:14px; font-weight:900; color:#0f172a;">${escapeHtml(item.title)}</div>
+          <div style="font-size:10px; color:#475569; margin-top:2px;">카메라로 스캔하면 즉시 호출 화면이 열립니다</div>
+        </div>
+      `).join('');
+
+      items.forEach((item, idx) => {
+        const el = document.getElementById(`qrPrintCanvas_${idx}`);
+        if (!el) return;
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(el, { text: item.url, width: 130, height: 130, correctLevel: QRCode.CorrectLevel.M });
+        } else {
+          el.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(item.url)}" alt="QR" style="width:130px;height:130px;" />`;
+        }
+      });
+
+      printBox.classList.remove('hidden');
+      setTimeout(() => {
+        window.print();
+        printBox.classList.add('hidden');
+      }, 250);
+    }
+
+    // 오래된 사진 일괄 정리 (용량 관리)
+    function updatePhotoStorageStats() {
+      const badge = document.getElementById('photoStorageStatsBadge');
+      if (!badge) return;
+      let photoCount = 0;
+      let totalBytes = 0;
+      calls.forEach((c) => {
+        if (c.callPhoto) { photoCount++; totalBytes += Math.round(c.callPhoto.length * 0.75); }
+        if (c.actionPhoto) { photoCount++; totalBytes += Math.round(c.actionPhoto.length * 0.75); }
+      });
+      const sizeStr = totalBytes >= 1048576
+        ? `${(totalBytes / 1048576).toFixed(2)} MB`
+        : `${Math.round(totalBytes / 1024)} KB`;
+      badge.textContent = `사진 ${photoCount}장 / 약 ${sizeStr}`;
+    }
+
+    async function cleanupOldPhotos(daysOld) {
+      const cutoff = daysOld > 0 ? (Date.now() - daysOld * 86400000) : Infinity;
+      const targets = calls.filter((c) =>
+        c.status === 'completed' &&
+        (c.callPhoto || c.actionPhoto) &&
+        (daysOld === 0 || (c.completedAt || c.createdAt) < cutoff)
+      );
+
+      if (targets.length === 0) {
+        showToast('정리할 대상 사진이 없습니다.');
+        return;
+      }
+
+      const label = daysOld > 0 ? `${daysOld}일이 지난 완료 이력` : '모든 완료 이력';
+      if (!confirm(`[${currentPlant}] ${label} ${targets.length}건의 첨부 사진만 삭제하시겠습니까?
+(텍스트 이력은 그대로 유지됩니다.)`)) return;
+
+      if (isFirebaseMode && db) {
+        try {
+          const batch = db.batch();
+          targets.forEach((c) => {
+            batch.update(firestoreCallsDoc().doc(c.id), { callPhoto: '', actionPhoto: '' });
+          });
+          await batch.commit();
+          showToast(`🧹 ${targets.length}건의 사진 용량을 정리했습니다.`);
+        } catch (err) {
+          console.error(err);
+          showToast('사진 정리 실패 (Firebase 규칙 확인)');
+        }
+      } else {
+        const targetIds = new Set(targets.map(t => t.id));
+        calls = calls.map(c => targetIds.has(c.id) ? { ...c, callPhoto: '', actionPhoto: '' } : c);
+        saveLocalCalls();
+        renderAll();
+        updatePhotoStorageStats();
+        showToast(`🧹 ${targets.length}건의 사진 용량을 정리했습니다.`);
+      }
     }
 
     const PLANT_PASS_LOCAL_KEY = 'mobile_andon_plant_pass_v1';
