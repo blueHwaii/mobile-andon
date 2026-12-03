@@ -310,6 +310,18 @@
         <div id="boardTypeFilters" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
       </div>
 
+      <!-- 라인별 실시간 가동 상태 보드 (가동중 / 호출발생 표시) -->
+      <div class="pc-card bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <h3 class="text-xs sm:text-sm font-extrabold tracking-tight">라인별 실시간 가동 현황</h3>
+          </div>
+          <span class="text-[11px] pc-subtext text-slate-400">클릭 시 해당 라인 필터 적용</span>
+        </div>
+        <div id="lineOperationalGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div class="lg:col-span-8 space-y-3">
           <div class="flex items-center justify-between px-1">
@@ -1974,7 +1986,56 @@ service cloud.firestore {
       renderBoard();
     }
 
+    function renderLineOperationalGrid() {
+      const box = document.getElementById('lineOperationalGrid');
+      if (!box) return;
+
+      if (!Array.isArray(linesConfig) || linesConfig.length === 0) {
+        box.innerHTML = '<div class="col-span-full text-xs pc-subtext text-slate-400 py-2">등록된 라인이 없습니다.</div>';
+        return;
+      }
+
+      box.innerHTML = linesConfig.map((line) => {
+        const lineName = line.name;
+        const lineCalls = calls.filter(c => c.line === lineName && c.status !== 'completed');
+        const waitingCount = lineCalls.filter(c => c.status === 'waiting').length;
+        const progressCount = lineCalls.filter(c => c.status === 'in_progress').length;
+        const isSelected = boardLineFilter === lineName;
+
+        let stateStyle = '';
+        let badgeHtml = '';
+        let subInfo = `${(line.processes || []).length}개 공정 정상`;
+
+        if (waitingCount > 0) {
+          stateStyle = 'border-red-500 bg-gradient-to-br from-red-500/10 to-rose-500/10 waiting-pulse';
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">호출대기 ${waitingCount}</span>`;
+          subInfo = progressCount > 0 ? `대기 ${waitingCount} · 조치중 ${progressCount}` : `긴급 호출 ${waitingCount}건 발생`;
+        } else if (progressCount > 0) {
+          stateStyle = 'border-blue-500 bg-gradient-to-br from-blue-500/10 to-indigo-500/10';
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black">조치중 ${progressCount}</span>`;
+          subInfo = `담당자 조치 진행 ${progressCount}건`;
+        } else {
+          stateStyle = 'border-emerald-400/70 bg-gradient-to-br from-emerald-500/10 to-teal-500/10';
+          badgeHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>가동중</span>`;
+        }
+
+        const ringClass = isSelected ? 'ring-2 ring-blue-500' : '';
+
+        return `
+          <button type="button" onclick="setBoardLineFilter('${escapeHtml(lineName)}')" class="text-left p-3 rounded-xl border-2 ${stateStyle} ${ringClass} hover:brightness-98 transition flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-xs sm:text-sm font-extrabold truncate">${escapeHtml(lineName)}</span>
+              ${badgeHtml}
+            </div>
+            <div class="text-[11px] pc-subtext text-slate-600 font-semibold truncate">${escapeHtml(subInfo)}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
     function renderBoard() {
+      renderLineOperationalGrid();
+
       const filtered = calls.filter((c) => {
         if (boardLineFilter !== 'ALL' && c.line !== boardLineFilter) return false;
         if (boardTypeFilter !== 'ALL' && c.typeId !== boardTypeFilter) return false;
