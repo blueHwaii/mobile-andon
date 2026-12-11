@@ -1299,8 +1299,8 @@ service cloud.firestore {
     };
 
     const DEFAULT_TEAMS_CONFIG = {
-      enabled: false,
-      defaultUrl: '',
+      enabled: true,
+      defaultUrl: 'https://defaultf8cedb79e3e0481ebe042a5cc79f6b.10.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/29/workflows/96f5fbd20ced4102b27eabfaeded86a3/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=yHS2fUVq-IBX3PMlfjz7Vt0g5ZoTE8I5EKbxj9t7gkg',
       byType: {
         equipment: '',
         material: '',
@@ -1747,16 +1747,31 @@ service cloud.firestore {
       }
 
       const payload = buildAdaptiveCardPayload(titleText, cardColor, facts, appUrl, titleText);
+      await postToTeamsWebhook(targetUrl, payload);
+    }
 
+    async function postToTeamsWebhook(targetUrl, payload) {
+      // 1) 표준 CORS JSON POST 시도 (Power Automate는 application/json 헤더가 필요함)
       try {
-        await fetch(targetUrl, {
+        const res = await fetch(targetUrl, {
           method: 'POST',
-          mode: 'no-cors',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-      } catch (err) {
-        console.error('Teams 웹훅 발송 오류:', err);
+        return { ok: res.ok || res.status === 202, status: res.status, mode: 'cors' };
+      } catch (corsErr) {
+        console.warn('표준 CORS 요청 실패, no-cors 폴백 시도:', corsErr);
+        try {
+          await fetch(targetUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify(payload)
+          });
+          return { ok: true, status: 0, mode: 'no-cors' };
+        } catch (err) {
+          console.error('Teams 웹훅 발송 오류:', err);
+          return { ok: false, error: err };
+        }
       }
     }
 
@@ -1781,17 +1796,11 @@ service cloud.firestore {
         `${currentPlant} 안돈 Teams 연동 테스트`
       );
 
-      try {
-        await fetch(targetUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(testPayload)
-        });
-        showToast(`📨 [${currentPlant}] Teams 테스트 메시지를 발송했습니다.`);
-      } catch (err) {
-        console.error(err);
-        showToast('Teams 발송 중 오류가 발생했습니다. URL을 확인하세요.');
+      const result = await postToTeamsWebhook(targetUrl, testPayload);
+      if (result.ok) {
+        showToast(`📨 [${currentPlant}] Teams 테스트 메시지를 발송했습니다. 채널을 확인하세요!`);
+      } else {
+        showToast('Teams 발송 중 오류가 발생했습니다. URL 또는 네트워크를 확인하세요.');
       }
     }
 
@@ -1846,16 +1855,7 @@ service cloud.firestore {
         { name: '경과 시간', value: elapsedStr }
       ];
       const payload = buildAdaptiveCardPayload(titleText, 'Attention', facts, appUrl, titleText);
-      try {
-        await fetch(targetUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-      } catch (err) {
-        console.error('에스컬레이션 Teams 발송 오류:', err);
-      }
+      await postToTeamsWebhook(targetUrl, payload);
     }
 
     function getEscalationState(c) {
