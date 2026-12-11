@@ -1064,27 +1064,82 @@
               <p class="text-[10px] text-slate-400 mt-0.5">* 유형별 전용 URL이 비어 있을 때 이 주소로 발송됩니다.</p>
             </div>
 
+            <!-- 주간조 / 야간조 시간 기준 설정 -->
+            <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/60 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-amber-900 text-xs">☀️🌙 주간조 / 야간조 시간 설정</span>
+                <span id="currentShiftPreviewBadge" class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 text-[10px] font-extrabold">현재: 주간조</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">주간조 시작 시각</label>
+                  <input id="shiftDayStartInput" type="time" value="08:00" onchange="updateShiftPreviewBadge()" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">주간조 종료 (야간조 시작)</label>
+                  <input id="shiftDayEndInput" type="time" value="20:00" onchange="updateShiftPreviewBadge()" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-bold" />
+                </div>
+              </div>
+              <p class="text-[10px] text-amber-900/80">* 설정한 주간조 외 시간은 자동으로 <strong>야간조</strong>로 분류되어 야간 담당자/채널로 호출됩니다.</p>
+            </div>
+
+            <!-- 호출 유형별 × 교대조별 담당자 및 Teams 웹훅 분기 -->
             <div class="border-t border-slate-200 pt-2.5 space-y-2.5">
-              <div class="font-extrabold text-slate-700">호출 유형별 지정 담당 채널 URL (선택)</div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-extrabold text-slate-700">호출 유형별 담당자 · Teams 채널 분기</div>
+                <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                  <button type="button" id="teamsShiftSubBtn_day" onclick="switchTeamsShiftSubTab('day')" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-amber-500 text-white shadow-2xs">☀️ 주간조</button>
+                  <button type="button" id="teamsShiftSubBtn_night" onclick="switchTeamsShiftSubTab('night')" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600">🌙 야간조</button>
+                </div>
+              </div>
+              <p class="text-[10px] text-slate-400">* 유형별 웹훅 URL을 비워두면 공통 URL로 발송되며, 지정 담당자 이름이 알림 카드에 함께 표시됩니다.</p>
 
-              <div>
-                <label class="block font-bold text-red-600 mb-1">🔧 설비 고장 (예: 공무/보전팀 채널)</label>
-                <input id="teamsUrl_equipment" type="url" placeholder="공무팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500" />
+              <!-- 주간조 유형별 입력 -->
+              <div id="teamsShiftPanel_day" class="space-y-2.5">
+                <div class="p-2.5 rounded-xl bg-red-50/50 border border-red-100 space-y-1.5">
+                  <label class="block font-bold text-red-600">🔧 설비 고장 (주간조)</label>
+                  <input id="teamsAssigneeDay_equipment" type="text" placeholder="주간 설비 담당자 (예: 공무 김대리)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="teamsUrlDay_equipment" type="url" placeholder="주간 설비 Teams 웹훅 URL (비워두면 공통 URL)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div class="p-2.5 rounded-xl bg-amber-50/50 border border-amber-100 space-y-1.5">
+                  <label class="block font-bold text-amber-700">📦 자재 부족 (주간조)</label>
+                  <input id="teamsAssigneeDay_material" type="text" placeholder="주간 자재 담당자 (예: 자재 이과장)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="teamsUrlDay_material" type="url" placeholder="주간 자재 Teams 웹훅 URL (비워두면 공통 URL)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div class="p-2.5 rounded-xl bg-purple-50/50 border border-purple-100 space-y-1.5">
+                  <label class="block font-bold text-purple-700">🔍 품질 이상 (주간조)</label>
+                  <input id="teamsAssigneeDay_quality" type="text" placeholder="주간 품질 담당자 (예: 품질 박책임)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="teamsUrlDay_quality" type="url" placeholder="주간 품질 Teams 웹훅 URL (비워두면 공통 URL)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div class="p-2.5 rounded-xl bg-rose-50/50 border border-rose-100 space-y-1.5">
+                  <label class="block font-bold text-rose-700">🚨 안전 / 긴급 (주간조)</label>
+                  <input id="teamsAssigneeDay_safety" type="text" placeholder="주간 안전 담당자 (예: 안전 최팀장)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="teamsUrlDay_safety" type="url" placeholder="주간 안전 Teams 웹훅 URL (비워두면 공통 URL)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
               </div>
 
-              <div>
-                <label class="block font-bold text-amber-700 mb-1">📦 자재 부족 (예: 자재/물류팀 채널)</label>
-                <input id="teamsUrl_material" type="url" placeholder="자재팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-
-              <div>
-                <label class="block font-bold text-purple-700 mb-1">🔍 품질 이상 (예: 품질관리팀 채널)</label>
-                <input id="teamsUrl_quality" type="url" placeholder="품질팀 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500" />
-              </div>
-
-              <div>
-                <label class="block font-bold text-rose-700 mb-1">🚨 안전 / 긴급 (예: 안전환경/관리자 채널)</label>
-                <input id="teamsUrl_safety" type="url" placeholder="안전관리자 Teams 웹훅 URL (비워두면 공통 URL 사용)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <!-- 야간조 유형별 입력 -->
+              <div id="teamsShiftPanel_night" class="hidden space-y-2.5">
+                <div class="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-1.5">
+                  <label class="block font-bold text-red-600">🔧 설비 고장 (야간조)</label>
+                  <input id="teamsAssigneeNight_equipment" type="text" placeholder="야간 설비 담당자 (예: 야간 공무 반장)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="teamsUrlNight_equipment" type="url" placeholder="야간 설비 Teams 웹훅 URL (비워두면 주간/공통 URL)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div class="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-1.5">
+                  <label class="block font-bold text-amber-700">📦 자재 부족 (야간조)</label>
+                  <input id="teamsAssigneeNight_material" type="text" placeholder="야간 자재 담당자" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="teamsUrlNight_material" type="url" placeholder="야간 자재 Teams 웹훅 URL (비워두면 주간/공통 URL)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div class="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-1.5">
+                  <label class="block font-bold text-purple-700">🔍 품질 이상 (야간조)</label>
+                  <input id="teamsAssigneeNight_quality" type="text" placeholder="야간 품질 담당자" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="teamsUrlNight_quality" type="url" placeholder="야간 품질 Teams 웹훅 URL (비워두면 주간/공통 URL)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
+                <div class="p-2.5 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-1.5">
+                  <label class="block font-bold text-rose-700">🚨 안전 / 긴급 (야간조)</label>
+                  <input id="teamsAssigneeNight_safety" type="text" placeholder="야간 안전 담당자" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="teamsUrlNight_safety" type="url" placeholder="야간 안전 Teams 웹훅 URL (비워두면 주간/공통 URL)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                </div>
               </div>
             </div>
 
@@ -1223,14 +1278,13 @@ service cloud.firestore {
     // 비워두면 오류 없이 '로컬 데모 모드(브라우저 저장)'로 자동 실행됩니다.
     // =========================================================================
     const firebaseConfig = {
-      apiKey: "AIzaSyD-xxxxxxxxxxxxxxxxxxxx",
-      authDomain: "m-andon.firebaseapp.com",
-      projectId: "m-andon",
-      storageBucket: "m-andon.firebasestorage.app",
-      messagingSenderId: "123456789012",
-      appId: "1:123456789012:web:abcdef123456"
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
     };
-
     // =========================================================================
 
     const PLANTS = ['화성공장', '울산공장', '서산공장', '전주공장'];
@@ -1307,6 +1361,26 @@ service cloud.firestore {
         quality: '',
         safety: ''
       },
+      byTypeNight: {
+        equipment: '',
+        material: '',
+        quality: '',
+        safety: ''
+      },
+      assigneesDay: {
+        equipment: '',
+        material: '',
+        quality: '',
+        safety: ''
+      },
+      assigneesNight: {
+        equipment: '',
+        material: '',
+        quality: '',
+        safety: ''
+      },
+      shiftDayStart: '08:00',
+      shiftDayEnd: '20:00',
       notifyOnComplete: true,
       escalationEnabled: false,
       escalationUrl: '',
@@ -1399,9 +1473,41 @@ service cloud.firestore {
       return db.collection('andon_config').doc(`responders_${plantSlug(currentPlant)}`);
     }
 
+    function parseTimeToMinutes(hhmm, fallbackMin) {
+      if (!hhmm || !String(hhmm).includes(':')) return fallbackMin;
+      const parts = String(hhmm).split(':');
+      const h = Number(parts[0]);
+      const m = Number(parts[1]);
+      if (isNaN(h) || isNaN(m)) return fallbackMin;
+      return h * 60 + m;
+    }
+
     function getShiftFromTimestamp(ts) {
-      const h = new Date(ts || Date.now()).getHours();
-      return (h >= 8 && h < 20) ? '주간' : '야간';
+      const d = new Date(ts || Date.now());
+      const curMin = d.getHours() * 60 + d.getMinutes();
+      const startMin = parseTimeToMinutes(teamsConfig?.shiftDayStart || '08:00', 8 * 60);
+      const endMin = parseTimeToMinutes(teamsConfig?.shiftDayEnd || '20:00', 20 * 60);
+      if (startMin < endMin) {
+        return (curMin >= startMin && curMin < endMin) ? '주간' : '야간';
+      } else {
+        return (curMin >= startMin || curMin < endMin) ? '주간' : '야간';
+      }
+    }
+
+    function getAssignedResponderForCall(typeId, shift) {
+      const isNight = shift === '야간';
+      const nightName = (teamsConfig?.assigneesNight?.[typeId] || '').trim();
+      const dayName = (teamsConfig?.assigneesDay?.[typeId] || '').trim();
+      return isNight ? (nightName || dayName) : dayName;
+    }
+
+    function getTargetTeamsUrlForCall(typeId, shift) {
+      const isNight = shift === '야간';
+      const nightUrl = (teamsConfig?.byTypeNight?.[typeId] || '').trim();
+      const dayUrl = (teamsConfig?.byType?.[typeId] || '').trim();
+      const defUrl = (teamsConfig?.defaultUrl || '').trim();
+      if (isNight) return nightUrl || dayUrl || defUrl;
+      return dayUrl || defUrl;
     }
 
     function getCallShift(c) {
@@ -1710,9 +1816,10 @@ service cloud.firestore {
       if (!teamsConfig || !teamsConfig.enabled) return;
       if (eventType === 'completed' && !teamsConfig.notifyOnComplete) return;
 
-      const typeUrl = (teamsConfig.byType && teamsConfig.byType[callData.typeId]) ? teamsConfig.byType[callData.typeId].trim() : '';
-      const targetUrl = typeUrl || (teamsConfig.defaultUrl || '').trim();
+      const callShift = getCallShift(callData);
+      const targetUrl = getTargetTeamsUrlForCall(callData.typeId, callShift);
       if (!targetUrl) return;
+      const assignedTarget = callData.assignedResponder || getAssignedResponderForCall(callData.typeId, callShift);
 
       const appUrl = window.location.origin + window.location.pathname + `?plant=${encodeURIComponent(currentPlant)}&tab=board`;
       const symptomsStr = (callData.symptoms && callData.symptoms.length > 0)
@@ -1724,11 +1831,12 @@ service cloud.firestore {
       let facts = [];
 
       if (eventType === 'new') {
-        titleText = `🚨 [${currentPlant} 안돈 발생] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
+        titleText = `🚨 [${currentPlant} ${callShift}조 안돈] ${callData.line} · ${callData.process} (${callData.typeLabel})`;
         cardColor = callData.typeId === 'material' ? 'Warning' : callData.typeId === 'quality' ? 'Accent' : 'Attention';
         facts = [
           { name: '공장 / 위치', value: `${currentPlant} · ${callData.line} / ${callData.process}` },
-          { name: '호출 유형', value: callData.typeLabel },
+          { name: '교대조 / 유형', value: `${callShift}조 · ${callData.typeLabel}` },
+          { name: '지정 담당자', value: assignedTarget || '미지정' },
           { name: '증상 태그', value: symptomsStr },
           { name: '상세 내용', value: callData.memo || '-' },
           { name: '호출자 / 시각', value: `${callData.caller || '-'} (${formatDateTime(callData.createdAt)})` },
@@ -1804,16 +1912,65 @@ service cloud.firestore {
       }
     }
 
+    function switchTeamsShiftSubTab(mode) {
+      const isDay = mode === 'day';
+      document.getElementById('teamsShiftPanel_day')?.classList.toggle('hidden', !isDay);
+      document.getElementById('teamsShiftPanel_night')?.classList.toggle('hidden', isDay);
+      const dayBtn = document.getElementById('teamsShiftSubBtn_day');
+      const nightBtn = document.getElementById('teamsShiftSubBtn_night');
+      if (dayBtn && nightBtn) {
+        dayBtn.className = isDay
+          ? 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-amber-500 text-white shadow-2xs'
+          : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600';
+        nightBtn.className = !isDay
+          ? 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white shadow-2xs'
+          : 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600';
+      }
+    }
+
+    function updateShiftPreviewBadge() {
+      const badge = document.getElementById('currentShiftPreviewBadge');
+      if (!badge) return;
+      const startVal = document.getElementById('shiftDayStartInput')?.value || '08:00';
+      const endVal = document.getElementById('shiftDayEndInput')?.value || '20:00';
+      const d = new Date();
+      const curMin = d.getHours() * 60 + d.getMinutes();
+      const sMin = parseTimeToMinutes(startVal, 480);
+      const eMin = parseTimeToMinutes(endVal, 1200);
+      const isDay = sMin < eMin ? (curMin >= sMin && curMin < eMin) : (curMin >= sMin || curMin < eMin);
+      badge.textContent = isDay ? '현재: ☀️ 주간조' : '현재: 🌙 야간조';
+    }
+
     function readTeamsFormToState() {
       teamsConfig = {
         enabled: document.getElementById('teamsEnabledCheckbox').checked,
         defaultUrl: document.getElementById('teamsUrlDefault').value.trim(),
         byType: {
-          equipment: document.getElementById('teamsUrl_equipment').value.trim(),
-          material: document.getElementById('teamsUrl_material').value.trim(),
-          quality: document.getElementById('teamsUrl_quality').value.trim(),
-          safety: document.getElementById('teamsUrl_safety').value.trim()
+          equipment: (document.getElementById('teamsUrlDay_equipment')?.value || '').trim(),
+          material: (document.getElementById('teamsUrlDay_material')?.value || '').trim(),
+          quality: (document.getElementById('teamsUrlDay_quality')?.value || '').trim(),
+          safety: (document.getElementById('teamsUrlDay_safety')?.value || '').trim()
         },
+        byTypeNight: {
+          equipment: (document.getElementById('teamsUrlNight_equipment')?.value || '').trim(),
+          material: (document.getElementById('teamsUrlNight_material')?.value || '').trim(),
+          quality: (document.getElementById('teamsUrlNight_quality')?.value || '').trim(),
+          safety: (document.getElementById('teamsUrlNight_safety')?.value || '').trim()
+        },
+        assigneesDay: {
+          equipment: (document.getElementById('teamsAssigneeDay_equipment')?.value || '').trim(),
+          material: (document.getElementById('teamsAssigneeDay_material')?.value || '').trim(),
+          quality: (document.getElementById('teamsAssigneeDay_quality')?.value || '').trim(),
+          safety: (document.getElementById('teamsAssigneeDay_safety')?.value || '').trim()
+        },
+        assigneesNight: {
+          equipment: (document.getElementById('teamsAssigneeNight_equipment')?.value || '').trim(),
+          material: (document.getElementById('teamsAssigneeNight_material')?.value || '').trim(),
+          quality: (document.getElementById('teamsAssigneeNight_quality')?.value || '').trim(),
+          safety: (document.getElementById('teamsAssigneeNight_safety')?.value || '').trim()
+        },
+        shiftDayStart: document.getElementById('shiftDayStartInput')?.value || '08:00',
+        shiftDayEnd: document.getElementById('shiftDayEndInput')?.value || '20:00',
         notifyOnComplete: document.getElementById('teamsNotifyCompleteCheckbox').checked,
         escalationEnabled: document.getElementById('escalationEnabledCheckbox')?.checked || false,
         escalationUrl: (document.getElementById('teamsUrlEscalation')?.value || '').trim(),
@@ -1825,10 +1982,21 @@ service cloud.firestore {
     function populateTeamsForm() {
       document.getElementById('teamsEnabledCheckbox').checked = Boolean(teamsConfig.enabled);
       document.getElementById('teamsUrlDefault').value = teamsConfig.defaultUrl || '';
-      document.getElementById('teamsUrl_equipment').value = teamsConfig.byType?.equipment || '';
-      document.getElementById('teamsUrl_material').value = teamsConfig.byType?.material || '';
-      document.getElementById('teamsUrl_quality').value = teamsConfig.byType?.quality || '';
-      document.getElementById('teamsUrl_safety').value = teamsConfig.byType?.safety || '';
+      ['equipment', 'material', 'quality', 'safety'].forEach((tid) => {
+        const dayUrlEl = document.getElementById(`teamsUrlDay_${tid}`);
+        const nightUrlEl = document.getElementById(`teamsUrlNight_${tid}`);
+        const dayAsgEl = document.getElementById(`teamsAssigneeDay_${tid}`);
+        const nightAsgEl = document.getElementById(`teamsAssigneeNight_${tid}`);
+        if (dayUrlEl) dayUrlEl.value = teamsConfig.byType?.[tid] || '';
+        if (nightUrlEl) nightUrlEl.value = teamsConfig.byTypeNight?.[tid] || '';
+        if (dayAsgEl) dayAsgEl.value = teamsConfig.assigneesDay?.[tid] || '';
+        if (nightAsgEl) nightAsgEl.value = teamsConfig.assigneesNight?.[tid] || '';
+      });
+      if (document.getElementById('shiftDayStartInput')) {
+        document.getElementById('shiftDayStartInput').value = teamsConfig.shiftDayStart || '08:00';
+        document.getElementById('shiftDayEndInput').value = teamsConfig.shiftDayEnd || '20:00';
+        updateShiftPreviewBadge();
+      }
       document.getElementById('teamsNotifyCompleteCheckbox').checked = teamsConfig.notifyOnComplete !== false;
       if (document.getElementById('escalationEnabledCheckbox')) {
         document.getElementById('escalationEnabledCheckbox').checked = Boolean(teamsConfig.escalationEnabled);
@@ -2034,7 +2202,10 @@ service cloud.firestore {
           teamsConfig = {
             ...JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG)),
             ...data,
-            byType: { ...DEFAULT_TEAMS_CONFIG.byType, ...(data.byType || {}) }
+            byType: { ...DEFAULT_TEAMS_CONFIG.byType, ...(data.byType || {}) },
+            byTypeNight: { ...DEFAULT_TEAMS_CONFIG.byTypeNight, ...(data.byTypeNight || {}) },
+            assigneesDay: { ...DEFAULT_TEAMS_CONFIG.assigneesDay, ...(data.assigneesDay || {}) },
+            assigneesNight: { ...DEFAULT_TEAMS_CONFIG.assigneesNight, ...(data.assigneesNight || {}) }
           };
         } else {
           teamsConfig = JSON.parse(JSON.stringify(DEFAULT_TEAMS_CONFIG));
@@ -2645,6 +2816,7 @@ service cloud.firestore {
         memo,
         caller,
         shift: getShiftFromTimestamp(nowTs),
+        assignedResponder: getAssignedResponderForCall(typeObj.id, getShiftFromTimestamp(nowTs)),
         causeCategory: '',
         measureType: '',
         callPhoto: pendingCallPhoto || '',
@@ -3195,7 +3367,7 @@ service cloud.firestore {
         <div class="font-bold text-slate-800">[${escapeHtml(currentPlant)}] ${escapeHtml(target.line)} · ${escapeHtml(target.process)} (${escapeHtml(target.typeLabel)})</div>
         <div class="mt-1">${(target.symptoms || []).map(s => '#' + escapeHtml(s)).join(' ')} ${escapeHtml(target.memo || '')}</div>
       `;
-      document.getElementById('actionResponder').value = target.responder || '';
+      document.getElementById('actionResponder').value = target.responder || target.assignedResponder || getAssignedResponderForCall(target.typeId, getCallShift(target)) || '';
       document.getElementById('actionNote').value = target.actionNote || '';
       if (document.getElementById('actionCauseCategory')) {
         document.getElementById('actionCauseCategory').value = target.causeCategory || (target.typeId === 'material' ? '자재' : target.typeId === 'quality' ? '품질' : '설비');
